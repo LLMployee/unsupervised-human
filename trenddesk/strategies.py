@@ -1,0 +1,184 @@
+from __future__ import annotations
+
+from collections.abc import Callable
+from datetime import date
+
+from trenddesk.indicators import rolling_max, rolling_min, sma
+from trenddesk.models import Bar, Signal
+
+SignalFn = Callable[[str, list[Bar]], list[Signal]]
+
+
+def _closes(bars: list[Bar]) -> list[float]:
+    return [bar.adj_close for bar in bars]
+
+
+def golden_cross(symbol: str, bars: list[Bar]) -> list[Signal]:
+    closes = _closes(bars)
+    fast = sma(closes, 50)
+    slow = sma(closes, 200)
+    signals: list[Signal] = []
+    for i, bar in enumerate(bars):
+        if fast[i] is None or slow[i] is None:
+            target = 0.0
+            reason = "warmup: need 200 sessions for SMA50/SMA200"
+        elif fast[i] > slow[i]:
+            target = 1.0
+            reason = f"SMA50 {fast[i]:.4f} > SMA200 {slow[i]:.4f}"
+        else:
+            target = 0.0
+            reason = f"SMA50 {fast[i]:.4f} <= SMA200 {slow[i]:.4f}"
+        signals.append(Signal("golden_cross_50_200", symbol, bar.date, target, reason))
+    return signals
+
+
+def sma200_trend(symbol: str, bars: list[Bar]) -> list[Signal]:
+    closes = _closes(bars)
+    slow = sma(closes, 200)
+    signals: list[Signal] = []
+    for i, bar in enumerate(bars):
+        if slow[i] is None:
+            target = 0.0
+            reason = "warmup: need 200 sessions for SMA200"
+        elif closes[i] > slow[i]:
+            target = 1.0
+            reason = f"close {closes[i]:.4f} > SMA200 {slow[i]:.4f}"
+        else:
+            target = 0.0
+            reason = f"close {closes[i]:.4f} <= SMA200 {slow[i]:.4f}"
+        signals.append(Signal("sma200_trend", symbol, bar.date, target, reason))
+    return signals
+
+
+def donchian_55_20(symbol: str, bars: list[Bar]) -> list[Signal]:
+    highs = [bar.high * bar.adj_factor for bar in bars]
+    lows = [bar.low * bar.adj_factor for bar in bars]
+    closes = _closes(bars)
+    prior_high = rolling_max(highs, 55, exclude_current=True)
+    prior_low = rolling_min(lows, 20, exclude_current=True)
+    in_pos = False
+    signals: list[Signal] = []
+    for i, bar in enumerate(bars):
+        if prior_high[i] is None:
+            target = 0.0
+            reason = "warmup: need 55 prior sessions for Donchian entry"
+        else:
+            if not in_pos and closes[i] > prior_high[i]:
+                in_pos = True
+                reason = f"close {closes[i]:.4f} broke 55-day high {prior_high[i]:.4f}"
+            elif in_pos and prior_low[i] is not None and closes[i] < prior_low[i]:
+                in_pos = False
+                reason = f"close {closes[i]:.4f} broke 20-day low {prior_low[i]:.4f}"
+            elif in_pos:
+                reason = "hold: Donchian long still open"
+            else:
+                reason = "flat: no 55-day breakout"
+            target = 1.0 if in_pos else 0.0
+        signals.append(Signal("donchian_55_20", symbol, bar.date, target, reason))
+    return signals
+
+
+def high_52w(symbol: str, bars: list[Bar]) -> list[Signal]:
+    closes = _closes(bars)
+    slow = sma(closes, 200)
+    window_high = rolling_max(closes, 252, exclude_current=False)
+    in_pos = False
+    signals: list[Signal] = []
+    for i, bar in enumerate(bars):
+        if slow[i] is None or window_high[i] is None:
+            target = 0.0
+            reason = "warmup: need 252 sessions and SMA200"
+        else:
+            at_high = closes[i] >= window_high[i] - 1e-12
+            if not in_pos and at_high and closes[i] > slow[i]:
+                in_pos = True
+                reason = f"52-week high {closes[i]:.4f} with close > SMA200 {slow[i]:.4f}"
+            elif in_pos and closes[i] < slow[i]:
+                in_pos = False
+                reason = f"exit: close {closes[i]:.4f} < SMA200 {slow[i]:.4f}"
+            elif in_pos:
+                reason = "hold: 52-week trend still above SMA200"
+            else:
+                reason = "flat: not at 52-week high or below SMA200"
+            target = 1.0 if in_pos else 0.0
+        signals.append(Signal("high_52w_ma200", symbol, bar.date, target, reason))
+    return signals
+
+
+def tsmom_12m(symbol: str, bars: list[Bar]) -> list[Signal]:
+    closes = _closes(bars)
+    signals: list[Signal] = []
+    last_target = 0.0
+    last_reason = "warmup: need 252 sessions for 12-month momentum"
+    for i, bar in enumerate(bars):
+        # Only a completed month-end counts. The latest bar may be mid-month.
+        month_end = i < len(bars) - 1 and bars[i + 1].date.month != bar.date.month
+        if i < 252:
+            target = 0.0
+            reason = last_reason
+        elif month_end:
+            mom = closes[i] / closes[i - 252] - 1.0
+            last_target = 1.0 if mom > 0 else 0.0
+            last_reason = f"12-month return {mom:.2%} {'>' if mom > 0 else '<='} 0"
+            target = last_target
+            reason = last_reason
+        else:
+            target = last_target
+            reason = f"hold monthly TSMOM: {last_reason}"
+        signals.append(Signal("tsmom_12m", symbol, bar.date, target, reason))
+    return signals
+
+
+PER_SYMBOL_STRATEGIES: dict[str, SignalFn] = {
+    "golden_cross_50_200": golden_cross,
+    "sma200_trend": sma200_trend,
+    "donchian_55_20": donchian_55_20,
+    "high_52w_ma200": high_52w,
+    "tsmom_12m": tsmom_12m,
+}
+
+
+def month_end_indices(bars: list[Bar]) -> list[int]:
+    idx: list[int] = []
+    for i, bar in enumerate(bars):
+        if i == len(bars) - 1 or bars[i + 1].date.month != bar.date.month:
+            idx.append(i)
+    return idx
+
+
+def dual_momentum_weights(
+    spy: list[Bar],
+    efa: list[Bar],
+    shy: list[Bar],
+    lookback: int = 252,
+) -> dict[date, dict[str, float]]:
+    """Antonacci-style GEM without claiming live tradability.
+
+    Absolute gate: SPY 12-month return vs SHY. If SPY wins, hold the stronger of
+    SPY and EFA; otherwise hold SHY. Weights are decided on month-end closes.
+    """
+    spy_map = {b.date: b.adj_close for b in spy}
+    efa_map = {b.date: b.adj_close for b in efa}
+    shy_map = {b.date: b.adj_close for b in shy}
+    common = sorted(set(spy_map) & set(efa_map) & set(shy_map))
+    if len(common) <= lookback:
+        return {}
+
+    weights: dict[date, dict[str, float]] = {}
+    last = {"SPY": 0.0, "EFA": 0.0, "SHY": 1.0}
+    for i, day in enumerate(common):
+        # Only a completed month-end counts. The latest bar may be mid-month.
+        is_month_end = i < len(common) - 1 and common[i + 1].month != day.month
+        if i >= lookback and is_month_end:
+            spy_ret = spy_map[day] / spy_map[common[i - lookback]] - 1.0
+            shy_ret = shy_map[day] / shy_map[common[i - lookback]] - 1.0
+            efa_ret = efa_map[day] / efa_map[common[i - lookback]] - 1.0
+            if spy_ret > shy_ret:
+                if spy_ret >= efa_ret:
+                    last = {"SPY": 1.0, "EFA": 0.0, "SHY": 0.0}
+                else:
+                    last = {"SPY": 0.0, "EFA": 1.0, "SHY": 0.0}
+            else:
+                last = {"SPY": 0.0, "EFA": 0.0, "SHY": 1.0}
+        weights[day] = dict(last)
+    return weights
