@@ -53,6 +53,18 @@ class FingerprintTests(unittest.TestCase):
         issues = compare_with_previous(previous, current, [_sleeve()])
         self.assertTrue(any(i.code == "DATA_REVISION" for i in issues))
 
+    def test_trade_count_change_warns_when_bars_are_unchanged(self) -> None:
+        day = date(2026, 12, 29)
+        previous = {
+            "data_fingerprint": market_fingerprint({"SPY": [_bar(day, 736.27)]}),
+            "sleeves": [{"strategy": "golden_cross_50_200", "positions": [], "signals_today": [], "trade_count": 10}],
+        }
+        current = market_fingerprint({"SPY": [_bar(day, 736.27)]})
+        sleeve = _sleeve()
+        sleeve.trades = [object()] * 12  # type: ignore[list-item]
+        issues = compare_with_previous(previous, current, [sleeve])
+        self.assertTrue(any(i.code == "TRADE_COUNT_CHANGE" for i in issues))
+
     def test_legacy_fingerprint_skips_revision_warning(self) -> None:
         current = market_fingerprint({"SPY": [_bar(date(2026, 12, 29), 736.27)]})
         previous = {

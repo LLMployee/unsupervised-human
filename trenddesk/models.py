@@ -4,6 +4,26 @@ from dataclasses import asdict, dataclass, field
 from datetime import date, datetime
 from typing import Any
 
+# Yahoo adjusted prices jitter below one cent across identical requests.
+# Desk signals and fills use cent-rounded prices so that noise cannot rewrite history.
+PRICE_DECIMALS = 2
+
+
+def round_price(value: float) -> float:
+    return round(float(value), PRICE_DECIMALS)
+
+
+def stabilize_bar(bar: "Bar") -> "Bar":
+    return Bar(
+        date=bar.date,
+        open=round_price(bar.open),
+        high=round_price(bar.high),
+        low=round_price(bar.low),
+        close=round_price(bar.close),
+        volume=bar.volume,
+        adj_close=round_price(bar.adj_close),
+    )
+
 
 @dataclass(frozen=True)
 class Bar:
@@ -23,7 +43,15 @@ class Bar:
 
     @property
     def adj_open(self) -> float:
-        return self.open * self.adj_factor
+        return round_price(self.open * self.adj_factor)
+
+    @property
+    def adj_high(self) -> float:
+        return round_price(self.high * self.adj_factor)
+
+    @property
+    def adj_low(self) -> float:
+        return round_price(self.low * self.adj_factor)
 
 
 @dataclass

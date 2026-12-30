@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from datetime import timedelta
 
-from trenddesk.models import Bar
+from trenddesk.models import Bar, round_price
 
 
 def sma(values: Sequence[float], window: int) -> list[float | None]:
@@ -109,11 +109,11 @@ def lookback_close(bars: Sequence[Bar], index: int, sessions: int, calendar_days
             j -= 1
         if j < 0:
             return None
-        return bars[j].adj_close
+        return round_price(bars[j].adj_close)
     prior = index - sessions
     if prior < 0:
         return None
-    return bars[prior].adj_close
+    return round_price(bars[prior].adj_close)
 
 
 def window_high_close(bars: Sequence[Bar], index: int, sessions: int, calendar_days: int) -> float | None:
@@ -124,9 +124,9 @@ def window_high_close(bars: Sequence[Bar], index: int, sessions: int, calendar_d
         start = bars[index].date - timedelta(days=calendar_days - 1)
         if bars[0].date > start:
             return None
-        highs = [bar.adj_close for bar in bars[: index + 1] if bar.date >= start]
+        highs = [round_price(bar.adj_close) for bar in bars[: index + 1] if bar.date >= start]
         return max(highs) if highs else None
     if index < sessions - 1:
         return None
-    window = [bars[i].adj_close for i in range(index - sessions + 1, index + 1)]
+    window = [round_price(bars[i].adj_close) for i in range(index - sessions + 1, index + 1)]
     return max(window)

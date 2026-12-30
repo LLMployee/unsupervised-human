@@ -7,15 +7,15 @@ performance claims for this account.
 RESEARCH_NOTES = [
     {
         "rule": "golden_cross_50_200",
-        "summary": "Slow SMA trend filter. On long SPY histories the main benefit is usually a smaller crash drawdown, not extra return versus buy-and-hold. As of 29 Dec 2026 the SPY SMA50/SMA200 gap is only about 1.69 points, so a golden-cross exit is close.",
+        "summary": "Slow SMA trend filter. On long SPY histories the main benefit is usually a smaller crash drawdown, not extra return versus buy-and-hold. The desk uses dividend-adjusted closes. As of 29 Dec 2026 the adjusted SPY SMA50/SMA200 gap is about 1.69 points. Unadjusted broker-chart averages already show SMA50 below SMA200.",
     },
     {
         "rule": "sma200_trend",
-        "summary": "Price vs 200-day SMA is a simple absolute trend gate. It trades more often than the golden cross and can whipsaw around the average.",
+        "summary": "Price vs 200-day SMA is a simple absolute trend gate. It trades more often than the golden cross and can whipsaw around the average. As of 29 Dec 2026 SPY's unadjusted close is below its unadjusted SMA200, while the desk's adjusted close remains slightly above SMA200.",
     },
     {
         "rule": "donchian_55_20",
-        "summary": "Classic Turtle-style breakout. Recent unlevered ETF tests often trail buy-and-hold; the 20-day exit cuts winners faster than slow SMA filters.",
+        "summary": "Classic Turtle-style breakout. Recent unlevered ETF tests often trail buy-and-hold; the 20-day exit cuts winners faster than slow SMA filters. Knife-edge exits sit on the channel, so the desk rounds prices to cents before comparing closes with prior highs and lows.",
     },
     {
         "rule": "high_52w_ma200",

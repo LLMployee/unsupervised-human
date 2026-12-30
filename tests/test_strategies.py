@@ -1,6 +1,7 @@
 import unittest
 
 from tests.helpers import make_bars, trend_down, trend_up
+from trenddesk.models import Bar
 from trenddesk.strategies import donchian_55_20, dual_momentum_weights, golden_cross, sma200_trend, tsmom_12m
 
 
@@ -35,6 +36,25 @@ class StrategyTests(unittest.TestCase):
         if last.date.month == prev.date.month:
             self.assertEqual(last.target, prev.target)
             self.assertIn("hold monthly TSMOM", last.reason)
+
+    def test_donchian_ignores_subcent_adjusted_price_jitter(self) -> None:
+        closes = [100.0] * 60 + [110.0 + i for i in range(40)]
+        bars = make_bars(closes)
+        jittered = [
+            Bar(
+                date=bar.date,
+                open=bar.open,
+                high=bar.high,
+                low=bar.low,
+                close=bar.close,
+                volume=bar.volume,
+                adj_close=bar.adj_close + (0.0002 if i % 2 == 0 else -0.0002),
+            )
+            for i, bar in enumerate(bars)
+        ]
+        base = donchian_55_20("SPY", bars)
+        noisy = donchian_55_20("SPY", jittered)
+        self.assertEqual([s.target for s in base], [s.target for s in noisy])
 
     def test_dual_momentum_holds_prior_month_until_month_completes(self) -> None:
         spy = make_bars(trend_up(400, start_px=100, step=0.3))

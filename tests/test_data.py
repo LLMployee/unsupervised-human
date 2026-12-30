@@ -68,6 +68,15 @@ class DataTests(unittest.TestCase):
         )
         self.assertEqual([b.date.isoformat() for b in kept], ["2026-12-29"])
 
+    def test_parse_bars_rounds_yahoo_prices_to_cents(self) -> None:
+        ts = int(datetime(2026, 12, 29, 14, 30, tzinfo=timezone.utc).timestamp())
+        result = _chart([ts], [736.27001953125], "America/New_York", "ETF")
+        result["indicators"]["adjclose"][0]["adjclose"] = [191.39474487304688]
+        bars = parse_bars(result)
+        self.assertEqual(bars[0].close, 736.27)
+        self.assertEqual(bars[0].adj_close, 191.39)
+        self.assertEqual(bars[0].open, 736.27)
+
     def test_keep_etf_bar_after_close(self) -> None:
         stamps = [int(datetime(2026, 12, 30, 14, 30, tzinfo=timezone.utc).timestamp())]
         result = _chart(stamps, [737.0], "America/New_York", "ETF")

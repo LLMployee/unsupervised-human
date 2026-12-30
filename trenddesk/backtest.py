@@ -4,8 +4,16 @@ from datetime import date
 
 from trenddesk.config import COST_BPS, SLEEVE_CASH
 from trenddesk.indicators import cagr, daily_returns, max_drawdown, sharpe
-from trenddesk.models import Bar, Position, Signal, SleeveResult, Trade
+from trenddesk.models import Bar, Position, Signal, SleeveResult, Trade, stabilize_bar
 from trenddesk.strategies import PER_SYMBOL_STRATEGIES, dual_momentum_weights
+
+
+def _stable_bars(bars: list[Bar]) -> list[Bar]:
+    return [stabilize_bar(bar) for bar in bars]
+
+
+def _stable_market(market: dict[str, list[Bar]]) -> dict[str, list[Bar]]:
+    return {symbol: _stable_bars(bars) for symbol, bars in market.items()}
 
 
 def _align_calendar(series: dict[str, list[Bar]]) -> list[date]:
@@ -184,6 +192,7 @@ def run_per_symbol_strategy(
     starting_cash: float = SLEEVE_CASH,
 ) -> SleeveResult:
     fn = PER_SYMBOL_STRATEGIES[strategy]
+    market = _stable_market(market)
     signal_map: dict[str, dict[date, Signal]] = {}
     bar_maps: dict[str, dict[date, Bar]] = {}
     for symbol in universe:
@@ -263,6 +272,7 @@ def run_dual_momentum(
     market: dict[str, list[Bar]],
     starting_cash: float = SLEEVE_CASH,
 ) -> SleeveResult:
+    market = _stable_market(market)
     spy, efa, shy = market["SPY"], market["EFA"], market["SHY"]
     weights_by_day = dual_momentum_weights(spy, efa, shy)
     maps = {symbol: _index_map(market[symbol]) for symbol in ("SPY", "EFA", "SHY")}
@@ -343,6 +353,7 @@ def run_dual_momentum(
 
 
 def run_buy_and_hold(bars: list[Bar], symbol: str = "SPY", starting_cash: float = SLEEVE_CASH) -> SleeveResult:
+    bars = _stable_bars(bars)
     book = PaperBook("buy_hold_" + symbol, starting_cash)
     curve: list[tuple[date, float]] = []
     first = True

@@ -9,7 +9,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from trenddesk.config import CACHE_DIR, CACHE_MAX_AGE_HOURS, YAHOO_RANGE
-from trenddesk.models import Bar
+from trenddesk.models import Bar, stabilize_bar
 
 NY = ZoneInfo("America/New_York")
 USER_AGENT = "Mozilla/5.0 (compatible; trenddesk/0.1; paper-research)"
@@ -83,14 +83,16 @@ def parse_bars(result: dict) -> list[Bar]:
         volume = volumes[i] if i < len(volumes) and volumes[i] is not None else 0.0
         session = datetime.fromtimestamp(ts, tz=timezone.utc).astimezone(tz).date()
         bars.append(
-            Bar(
-                date=session,
-                open=float(values[0]),
-                high=float(values[1]),
-                low=float(values[2]),
-                close=float(values[3]),
-                volume=float(volume),
-                adj_close=float(values[4]),
+            stabilize_bar(
+                Bar(
+                    date=session,
+                    open=float(values[0]),
+                    high=float(values[1]),
+                    low=float(values[2]),
+                    close=float(values[3]),
+                    volume=float(volume),
+                    adj_close=float(values[4]),
+                )
             )
         )
     bars.sort(key=lambda b: b.date)
@@ -132,14 +134,16 @@ def load_symbol(symbol: str, max_age_hours: float = CACHE_MAX_AGE_HOURS, use_cac
         if age_hours <= max_age_hours:
             raw = json.loads(path.read_text())
             return [
-                Bar(
-                    date=date.fromisoformat(row["date"]),
-                    open=row["open"],
-                    high=row["high"],
-                    low=row["low"],
-                    close=row["close"],
-                    volume=row["volume"],
-                    adj_close=row["adj_close"],
+                stabilize_bar(
+                    Bar(
+                        date=date.fromisoformat(row["date"]),
+                        open=row["open"],
+                        high=row["high"],
+                        low=row["low"],
+                        close=row["close"],
+                        volume=row["volume"],
+                        adj_close=row["adj_close"],
+                    )
                 )
                 for row in raw
             ]

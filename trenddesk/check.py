@@ -143,6 +143,19 @@ def compare_with_previous(
                     f"{sleeve.strategy} long signals changed from {old_longs or ['none']} to {new_longs or ['none']}",
                 )
             )
+        old_trades = old.get("trade_count")
+        last_dates_unchanged = all(
+            (prior_fp.get(symbol) or {}).get("last") == current.get("last")
+            for symbol, current in fingerprint.items()
+        )
+        if last_dates_unchanged and old_trades is not None and int(old_trades) != len(sleeve.trades):
+            issues.append(
+                CheckIssue(
+                    "warning",
+                    "TRADE_COUNT_CHANGE",
+                    f"{sleeve.strategy} reconstructed trades changed from {old_trades} to {len(sleeve.trades)} while last bars stayed the same",
+                )
+            )
     if not issues:
         issues.append(CheckIssue("info", "PRIOR_CHECK_STABLE", "No stance change versus the previous report"))
     return issues

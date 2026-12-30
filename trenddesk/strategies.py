@@ -4,13 +4,13 @@ from collections.abc import Callable
 from datetime import date
 
 from trenddesk.indicators import lookback_close, rolling_max, rolling_min, sma, window_high_close
-from trenddesk.models import Bar, Signal
+from trenddesk.models import Bar, Signal, round_price
 
 SignalFn = Callable[[str, list[Bar]], list[Signal]]
 
 
 def _closes(bars: list[Bar]) -> list[float]:
-    return [bar.adj_close for bar in bars]
+    return [round_price(bar.adj_close) for bar in bars]
 
 
 def golden_cross(symbol: str, bars: list[Bar]) -> list[Signal]:
@@ -51,8 +51,8 @@ def sma200_trend(symbol: str, bars: list[Bar]) -> list[Signal]:
 
 
 def donchian_55_20(symbol: str, bars: list[Bar]) -> list[Signal]:
-    highs = [bar.high * bar.adj_factor for bar in bars]
-    lows = [bar.low * bar.adj_factor for bar in bars]
+    highs = [bar.adj_high for bar in bars]
+    lows = [bar.adj_low for bar in bars]
     closes = _closes(bars)
     prior_high = rolling_max(highs, 55, exclude_current=True)
     prior_low = rolling_min(lows, 20, exclude_current=True)
@@ -158,9 +158,9 @@ def dual_momentum_weights(
     Absolute gate: SPY 12-month return vs SHY. If SPY wins, hold the stronger of
     SPY and EFA; otherwise hold SHY. Weights are decided on month-end closes.
     """
-    spy_map = {b.date: b.adj_close for b in spy}
-    efa_map = {b.date: b.adj_close for b in efa}
-    shy_map = {b.date: b.adj_close for b in shy}
+    spy_map = {b.date: round_price(b.adj_close) for b in spy}
+    efa_map = {b.date: round_price(b.adj_close) for b in efa}
+    shy_map = {b.date: round_price(b.adj_close) for b in shy}
     common = sorted(set(spy_map) & set(efa_map) & set(shy_map))
     if len(common) <= lookback:
         return {}
