@@ -7,7 +7,7 @@ performance claims for this account.
 RESEARCH_NOTES = [
     {
         "rule": "golden_cross_50_200",
-        "summary": "Slow SMA trend filter. On long SPY histories the main benefit is usually a smaller crash drawdown, not extra return versus buy-and-hold.",
+        "summary": "Slow SMA trend filter. On long SPY histories the main benefit is usually a smaller crash drawdown, not extra return versus buy-and-hold. As of 29 Dec 2026 the SPY SMA50/SMA200 gap is only about 1.69 points, so a golden-cross exit is close.",
     },
     {
         "rule": "sma200_trend",
@@ -27,7 +27,7 @@ RESEARCH_NOTES = [
     },
     {
         "rule": "dual_momentum_gem",
-        "summary": "Absolute momentum gate (SPY vs SHY) plus relative choice between SPY and EFA. Public GEM trackers held international stocks through December 2026; the next decision is the 31 Dec month-end close. The 12-month gate is slow in fast crashes.",
+        "summary": "Absolute momentum gate (SPY vs SHY) plus relative choice between SPY and EFA. Public GEM trackers still hold international stocks for December 2026. As of the 29 Dec close, desk 12-month returns have SPY ahead of EFA, so the 31 Dec month-end can switch the sleeve. The 12-month gate is slow in fast crashes.",
     },
     {
         "rule": "research_context_2026",

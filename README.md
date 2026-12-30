@@ -39,6 +39,6 @@ Universe: `SPY`, `QQQ`, `IWM`, `EFA`, `TLT`, `GLD`, `BTC-USD`, cash proxy `SHY`.
 
 Signals are taken on the session close. Paper fills use the next session adjusted open, with 5 bps one-way costs.
 
-Yahoo bars are dated in each venue's own timezone: US ETFs in America/New_York, BTC-USD in UTC. Incomplete current-session bars are dropped. Twelve-month and 52-week windows use 252 sessions on exchange calendars and 365 calendar days on BTC-USD.
+Yahoo bars are dated in each venue's own timezone: US ETFs in America/New_York, BTC-USD in UTC. Incomplete current-session bars are dropped. Twelve-month and 52-week windows use 252 sessions on exchange calendars and 365 calendar days on BTC-USD. History fingerprints compare adjusted closes in cents and ignore 1-cent Yahoo jitter.
 
 Past reconstructed results are research output, not investment advice.

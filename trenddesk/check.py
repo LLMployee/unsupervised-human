@@ -15,19 +15,57 @@ from trenddesk.report import render_markdown, write_reports
 from trenddesk.strategies import PER_SYMBOL_STRATEGIES
 
 
-def market_fingerprint(market: dict[str, list[Bar]]) -> dict[str, dict[str, str | int]]:
-    out: dict[str, dict[str, str | int]] = {}
+# Yahoo adjusted prices jitter by a fraction of a cent across identical requests.
+# Compare cent series with a 1-cent tolerance so that noise is not a revision.
+FINGERPRINT_CENTS_TOLERANCE = 1
+
+
+def _adj_close_cents(bars: list[Bar]) -> list[int]:
+    return [int(round(bar.adj_close * 100.0)) for bar in bars]
+
+
+def market_fingerprint(market: dict[str, list[Bar]]) -> dict[str, dict[str, object]]:
+    out: dict[str, dict[str, object]] = {}
     for symbol, bars in sorted(market.items()):
-        digest = hashlib.sha256()
-        for bar in bars:
-            digest.update(f"{bar.date.isoformat()},{bar.adj_close:.6f},{bar.adj_open:.6f}\n".encode())
+        close_digest = hashlib.sha256()
+        adj_digest = hashlib.sha256()
+        cents = _adj_close_cents(bars)
+        for bar, cent in zip(bars, cents):
+            close_digest.update(f"{bar.date.isoformat()},{bar.close:.4f}\n".encode())
+            adj_digest.update(f"{bar.date.isoformat()},{cent}\n".encode())
         out[symbol] = {
             "bars": len(bars),
             "first": bars[0].date.isoformat() if bars else "",
             "last": bars[-1].date.isoformat() if bars else "",
-            "sha256": digest.hexdigest()[:16],
+            "sha256": adj_digest.hexdigest()[:16],
+            "close_sha256": close_digest.hexdigest()[:16],
+            "adj_close_cents": ",".join(str(cent) for cent in cents),
         }
     return out
+
+
+def _parse_cents(value: object) -> list[int] | None:
+    if isinstance(value, list):
+        try:
+            return [int(item) for item in value]
+        except (TypeError, ValueError):
+            return None
+    if isinstance(value, str) and value:
+        try:
+            return [int(item) for item in value.split(",")]
+        except ValueError:
+            return None
+    return None
+
+
+def _history_revised(old: dict, current: dict) -> bool | None:
+    old_cents = _parse_cents(old.get("adj_close_cents"))
+    new_cents = _parse_cents(current.get("adj_close_cents"))
+    if old_cents is None or new_cents is None:
+        return None
+    if len(old_cents) != len(new_cents):
+        return True
+    return any(abs(a - b) > FINGERPRINT_CENTS_TOLERANCE for a, b in zip(old_cents, new_cents))
 
 
 def _load_previous_report(path: Path = REPORT_DIR / "latest.json") -> dict | None:
@@ -41,7 +79,7 @@ def _load_previous_report(path: Path = REPORT_DIR / "latest.json") -> dict | Non
 
 def compare_with_previous(
     previous: dict | None,
-    fingerprint: dict[str, dict[str, str | int]],
+    fingerprint: dict[str, dict[str, object]],
     sleeves: list[SleeveResult],
 ) -> list[CheckIssue]:
     if not previous:
@@ -53,7 +91,17 @@ def compare_with_previous(
         old = prior_fp.get(symbol)
         if not old:
             continue
-        if old.get("last") == current.get("last") and old.get("sha256") != current.get("sha256"):
+        if old.get("last") != current.get("last"):
+            issues.append(
+                CheckIssue(
+                    "info",
+                    "DATA_REFRESH",
+                    f"{symbol} bars updated from {old.get('last')} to {current.get('last')}",
+                )
+            )
+            continue
+        revised = _history_revised(old, current)
+        if revised is True:
             issues.append(
                 CheckIssue(
                     "warning",
@@ -61,12 +109,12 @@ def compare_with_previous(
                     f"{symbol} history changed while the last completed bar stayed {current.get('last')}",
                 )
             )
-        elif old.get("sha256") != current.get("sha256") and old.get("last") != current.get("last"):
+        elif revised is None and old.get("sha256") != current.get("sha256"):
             issues.append(
                 CheckIssue(
                     "info",
-                    "DATA_REFRESH",
-                    f"{symbol} bars updated from {old.get('last')} to {current.get('last')}",
+                    "FINGERPRINT_FORMAT",
+                    f"{symbol} fingerprint format changed; skipped revision warning",
                 )
             )
 
