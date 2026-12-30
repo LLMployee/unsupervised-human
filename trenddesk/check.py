@@ -15,13 +15,17 @@ from trenddesk.report import render_markdown, write_reports
 from trenddesk.strategies import PER_SYMBOL_STRATEGIES
 
 
-# Yahoo adjusted prices jitter by a fraction of a cent across identical requests.
-# Compare cent series with a 1-cent tolerance so that noise is not a revision.
+# Yahoo adjusted prices still jitter by about 1 cent after rounding.
+# Keep the previous report's cent when the new print is within that band.
 FINGERPRINT_CENTS_TOLERANCE = 1
 
 
 def _adj_close_cents(bars: list[Bar]) -> list[int]:
     return [int(round(bar.adj_close * 100.0)) for bar in bars]
+
+
+def _adj_close_by_date(bars: list[Bar]) -> dict[str, int]:
+    return {bar.date.isoformat(): int(round(bar.adj_close * 100.0)) for bar in bars}
 
 
 def market_fingerprint(market: dict[str, list[Bar]]) -> dict[str, dict[str, object]]:
@@ -30,6 +34,7 @@ def market_fingerprint(market: dict[str, list[Bar]]) -> dict[str, dict[str, obje
         close_digest = hashlib.sha256()
         adj_digest = hashlib.sha256()
         cents = _adj_close_cents(bars)
+        by_date = _adj_close_by_date(bars)
         for bar, cent in zip(bars, cents):
             close_digest.update(f"{bar.date.isoformat()},{bar.close:.4f}\n".encode())
             adj_digest.update(f"{bar.date.isoformat()},{cent}\n".encode())
@@ -40,6 +45,7 @@ def market_fingerprint(market: dict[str, list[Bar]]) -> dict[str, dict[str, obje
             "sha256": adj_digest.hexdigest()[:16],
             "close_sha256": close_digest.hexdigest()[:16],
             "adj_close_cents": ",".join(str(cent) for cent in cents),
+            "adj_close_by_date": ",".join(f"{day}:{cent}" for day, cent in by_date.items()),
         }
     return out
 
@@ -58,7 +64,76 @@ def _parse_cents(value: object) -> list[int] | None:
     return None
 
 
+def _parse_adj_map(row: dict, bars: list[Bar] | None = None) -> dict[str, int] | None:
+    raw = row.get("adj_close_by_date")
+    if isinstance(raw, dict):
+        try:
+            return {str(day): int(cent) for day, cent in raw.items()}
+        except (TypeError, ValueError):
+            return None
+    if isinstance(raw, str) and raw:
+        out: dict[str, int] = {}
+        try:
+            for item in raw.split(","):
+                day, cent = item.split(":")
+                out[day] = int(cent)
+        except ValueError:
+            return None
+        return out
+    cents = _parse_cents(row.get("adj_close_cents"))
+    if cents is None or bars is None:
+        return None
+    if (
+        len(cents) == len(bars)
+        and bars
+        and row.get("first") == bars[0].date.isoformat()
+        and row.get("last") == bars[-1].date.isoformat()
+    ):
+        return {bar.date.isoformat(): cent for bar, cent in zip(bars, cents)}
+    return None
+
+
+def snap_adjusted_closes(
+    market: dict[str, list[Bar]],
+    previous: dict | None,
+) -> dict[str, list[Bar]]:
+    """Reuse prior adjusted cents when Yahoo only moved by 1 cent."""
+    if not previous:
+        return market
+    prior_fp = previous.get("data_fingerprint") or {}
+    snapped: dict[str, list[Bar]] = {}
+    for symbol, bars in market.items():
+        prior_map = _parse_adj_map(prior_fp.get(symbol) or {}, bars)
+        if not prior_map:
+            snapped[symbol] = bars
+            continue
+        out: list[Bar] = []
+        for bar in bars:
+            cents = int(round(bar.adj_close * 100.0))
+            old = prior_map.get(bar.date.isoformat())
+            adj = bar.adj_close if old is None or abs(cents - old) > FINGERPRINT_CENTS_TOLERANCE else old / 100.0
+            out.append(
+                Bar(
+                    date=bar.date,
+                    open=bar.open,
+                    high=bar.high,
+                    low=bar.low,
+                    close=bar.close,
+                    volume=bar.volume,
+                    adj_close=adj,
+                )
+            )
+        snapped[symbol] = out
+    return snapped
+
+
 def _history_revised(old: dict, current: dict) -> bool | None:
+    old_map = _parse_adj_map(old)
+    new_map = _parse_adj_map(current)
+    if old_map is not None and new_map is not None:
+        if set(old_map) != set(new_map):
+            return True
+        return any(abs(old_map[day] - new_map[day]) > FINGERPRINT_CENTS_TOLERANCE for day in new_map)
     old_cents = _parse_cents(old.get("adj_close_cents"))
     new_cents = _parse_cents(current.get("adj_close_cents"))
     if old_cents is None or new_cents is None:
@@ -156,6 +231,28 @@ def compare_with_previous(
                     f"{sleeve.strategy} reconstructed trades changed from {old_trades} to {len(sleeve.trades)} while last bars stayed the same",
                 )
             )
+        if last_dates_unchanged:
+            old_qty = {
+                str(pos.get("symbol")): float(pos.get("quantity") or 0.0) for pos in old.get("positions") or []
+            }
+            new_qty = {pos.symbol: pos.quantity for pos in sleeve.positions}
+            if set(old_qty) == set(new_qty) and any(abs(old_qty[sym] - new_qty[sym]) > 1e-6 for sym in new_qty):
+                issues.append(
+                    CheckIssue(
+                        "warning",
+                        "QUANTITY_CHANGE",
+                        f"{sleeve.strategy} reconstructed quantities changed while last bars stayed the same",
+                    )
+                )
+            old_equity = old.get("ending_equity")
+            if old_equity is not None and abs(float(old_equity) - sleeve.ending_equity) > 0.05:
+                issues.append(
+                    CheckIssue(
+                        "warning",
+                        "EQUITY_CHANGE",
+                        f"{sleeve.strategy} ending equity changed from {float(old_equity):.2f} to {sleeve.ending_equity:.2f} while last bars stayed the same",
+                    )
+                )
     if not issues:
         issues.append(CheckIssue("info", "PRIOR_CHECK_STABLE", "No stance change versus the previous report"))
     return issues
@@ -222,6 +319,7 @@ def run_check() -> int:
         for issue in issues:
             print(f"[{issue.severity}] {issue.code}: {issue.message}", file=sys.stderr)
         return 2
+    market = snap_adjusted_closes(market, previous)
 
     sleeves: list[SleeveResult] = []
     for name in PER_SYMBOL_STRATEGIES:
@@ -238,7 +336,7 @@ def run_check() -> int:
     equity_asof = market["SPY"][-1].date.isoformat()
     crypto_asof = market["BTC-USD"][-1].date.isoformat()
     asof = f"US ETFs {equity_asof}; BTC-USD {crypto_asof}"
-    markdown = render_markdown(asof, issues, sleeves, benchmark)
+    markdown = render_markdown(asof, issues, sleeves, benchmark, market=market)
     md_path, json_path = write_reports(markdown, _payload(issues, sleeves, benchmark, asof, fingerprint))
 
     errors = [i for i in issues if i.severity == "error"]

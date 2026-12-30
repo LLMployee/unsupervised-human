@@ -5,7 +5,8 @@ from pathlib import Path
 
 from trenddesk.config import REPORT_DIR
 from trenddesk.models import CheckIssue, SleeveResult, iso_now
-from trenddesk.research import RESEARCH_NOTES
+from trenddesk.models import Bar
+from trenddesk.research import RESEARCH_NOTES, live_research_notes
 
 
 def _pct(value: float) -> str:
@@ -21,6 +22,7 @@ def render_markdown(
     issues: list[CheckIssue],
     sleeves: list[SleeveResult],
     benchmark: SleeveResult,
+    market: dict[str, list[Bar]] | None = None,
 ) -> str:
     errors = [i for i in issues if i.severity == "error"]
     warnings = [i for i in issues if i.severity == "warning"]
@@ -44,7 +46,8 @@ def render_markdown(
         "## Strategy research notes",
         "",
     ]
-    for note in RESEARCH_NOTES:
+    notes = live_research_notes(market) if market else RESEARCH_NOTES
+    for note in notes:
         lines.append(f"- `{note['rule']}`: {note['summary']}")
 
     lines += [
@@ -117,7 +120,9 @@ def render_markdown(
         "- Incomplete current-session bars are dropped before any signal is computed.",
         "- BTC-USD daily bars are dated in UTC. Twelve-month and 52-week BTC windows use calendar days.",
         "- Prices used for signals and fills are rounded to cents so Yahoo adjusted-price jitter cannot rewrite history.",
+        "- If Yahoo moves an adjusted close by 1 cent versus the previous report, the desk keeps the previous cent.",
         "- History fingerprints compare adjusted closes in cents and ignore 1-cent Yahoo jitter.",
+        "- GEM 12-month returns use the last session of the same month one year earlier.",
         "- SMA and Donchian rules use dividend-adjusted prices; unadjusted broker charts can disagree near a moving average.",
         "- The auditor replays cash, quantity, costs, fill dates, and fill prices.",
         "- This desk does not send live orders.",

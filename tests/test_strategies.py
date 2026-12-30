@@ -56,6 +56,20 @@ class StrategyTests(unittest.TestCase):
         noisy = donchian_55_20("SPY", jittered)
         self.assertEqual([s.target for s in base], [s.target for s in noisy])
 
+    def test_dual_momentum_uses_month_end_year_ago_return(self) -> None:
+        spy = make_bars(trend_up(400, start_px=100, step=0.3))
+        efa = make_bars(trend_up(400, start_px=80, step=0.1))
+        shy = make_bars(trend_up(400, start_px=50, step=0.01))
+        weights = dual_momentum_weights(spy, efa, shy)
+        days = sorted(weights)
+        month_ends = [day for i, day in enumerate(days) if i < len(days) - 1 and days[i + 1].month != day.month]
+        last_end = month_ends[-1]
+        spy_map = {bar.date: bar.adj_close for bar in spy}
+        prior_month = [day for day in spy_map if day.year == last_end.year - 1 and day.month == last_end.month]
+        self.assertTrue(prior_month)
+        self.assertGreater(spy_map[last_end] / spy_map[max(prior_month)] - 1.0, 0.0)
+        self.assertEqual(weights[last_end]["SPY"], 1.0)
+
     def test_dual_momentum_holds_prior_month_until_month_completes(self) -> None:
         spy = make_bars(trend_up(400, start_px=100, step=0.3))
         efa = make_bars(trend_up(400, start_px=80, step=0.1))

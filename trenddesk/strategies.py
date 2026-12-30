@@ -157,12 +157,14 @@ def dual_momentum_weights(
 
     Absolute gate: SPY 12-month return vs SHY. If SPY wins, hold the stronger of
     SPY and EFA; otherwise hold SHY. Weights are decided on month-end closes.
+    Twelve-month returns use the last session of the same month one year earlier.
+    `lookback` is kept for call compatibility with the older 252-session form.
     """
     spy_map = {b.date: round_price(b.adj_close) for b in spy}
     efa_map = {b.date: round_price(b.adj_close) for b in efa}
     shy_map = {b.date: round_price(b.adj_close) for b in shy}
     common = sorted(set(spy_map) & set(efa_map) & set(shy_map))
-    if len(common) <= lookback:
+    if not common:
         return {}
 
     weights: dict[date, dict[str, float]] = {}
@@ -170,10 +172,13 @@ def dual_momentum_weights(
     for i, day in enumerate(common):
         # Only a completed month-end counts. The latest bar may be mid-month.
         is_month_end = i < len(common) - 1 and common[i + 1].month != day.month
-        if i >= lookback and is_month_end:
-            spy_ret = spy_map[day] / spy_map[common[i - lookback]] - 1.0
-            shy_ret = shy_map[day] / shy_map[common[i - lookback]] - 1.0
-            efa_ret = efa_map[day] / efa_map[common[i - lookback]] - 1.0
+        spy_prior = _month_end_year_ago(spy_map, day)
+        efa_prior = _month_end_year_ago(efa_map, day)
+        shy_prior = _month_end_year_ago(shy_map, day)
+        if is_month_end and spy_prior and efa_prior and shy_prior:
+            spy_ret = spy_map[day] / spy_prior - 1.0
+            shy_ret = shy_map[day] / shy_prior - 1.0
+            efa_ret = efa_map[day] / efa_prior - 1.0
             if spy_ret > shy_ret:
                 if spy_ret >= efa_ret:
                     last = {"SPY": 1.0, "EFA": 0.0, "SHY": 0.0}
@@ -183,3 +188,16 @@ def dual_momentum_weights(
                 last = {"SPY": 0.0, "EFA": 0.0, "SHY": 1.0}
         weights[day] = dict(last)
     return weights
+
+
+def _month_end_year_ago(price_map: dict[date, float], day: date) -> float | None:
+    """Last session of the same month one year earlier, matching published GEM."""
+    year = day.year - 1
+    month = day.month
+    candidates = [session for session in price_map if session.year == year and session.month == month]
+    if not candidates:
+        return None
+    prior = price_map[max(candidates)]
+    if prior == 0:
+        return None
+    return prior

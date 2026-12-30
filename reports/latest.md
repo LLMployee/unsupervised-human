@@ -1,6 +1,6 @@
 # Trend desk system check
 
-- Generated: 2026-12-30T10:43:35+00:00
+- Generated: 2026-12-30T11:42:58+00:00
 - Market data as of: US ETFs 2026-12-29; BTC-USD 2026-12-29
 - Mode: paper trading only
 - Overall: **PASS** (0 errors, 0 warnings)
@@ -20,12 +20,12 @@
 
 ## Strategy research notes
 
-- `golden_cross_50_200`: Slow SMA trend filter. On long SPY histories the main benefit is usually a smaller crash drawdown, not extra return versus buy-and-hold. The desk uses dividend-adjusted closes. As of 29 Dec 2026 the adjusted SPY SMA50/SMA200 gap is about 1.69 points. Unadjusted broker-chart averages already show SMA50 below SMA200.
-- `sma200_trend`: Price vs 200-day SMA is a simple absolute trend gate. It trades more often than the golden cross and can whipsaw around the average. As of 29 Dec 2026 SPY's unadjusted close is below its unadjusted SMA200, while the desk's adjusted close remains slightly above SMA200.
-- `donchian_55_20`: Classic Turtle-style breakout. Recent unlevered ETF tests often trail buy-and-hold; the 20-day exit cuts winners faster than slow SMA filters. Knife-edge exits sit on the channel, so the desk rounds prices to cents before comparing closes with prior highs and lows.
+- `golden_cross_50_200`: Slow SMA trend filter. On long SPY histories the main benefit is usually a smaller crash drawdown, not extra return versus buy-and-hold. The desk uses dividend-adjusted closes. As of 2026-12-29 the adjusted SPY SMA50/SMA200 gap is 1.69 points. Unadjusted SMA50 is below SMA200.
+- `sma200_trend`: Price vs 200-day SMA is a simple absolute trend gate. It trades more often than the golden cross and can whipsaw around the average. As of 2026-12-29 SPY's unadjusted close is below its unadjusted SMA200, while the desk's adjusted close is above SMA200.
+- `donchian_55_20`: Classic Turtle-style breakout. Recent unlevered ETF tests often trail buy-and-hold; the 20-day exit cuts winners faster than slow SMA filters. Knife-edge exits sit on the channel, so the desk rounds prices to cents and keeps the previous report's adjusted cent when Yahoo only moves by 1 cent.
 - `high_52w_ma200`: Enter on a 52-week high only when price is above SMA200; exit on loss of SMA200. On BTC-USD the 52-week window is 365 calendar days, not 252 daily bars.
 - `tsmom_12m`: Time-series momentum: stay long while the 12-month return is positive, reviewed at month-end. ETF sleeves use 252 sessions; BTC-USD uses 365 calendar days.
-- `dual_momentum_gem`: Absolute momentum gate (SPY vs SHY) plus relative choice between SPY and EFA. Public GEM trackers still hold international stocks for December 2026. As of the 29 Dec close, desk 12-month returns have SPY ahead of EFA, so the 31 Dec month-end can switch the sleeve. The 12-month gate is slow in fast crashes.
+- `dual_momentum_gem`: Absolute momentum gate (SPY vs SHY) plus relative choice between SPY and EFA. Published GEM uses month-end to month-end 12-month returns. Public trackers still hold international stocks for December 2026. The 12-month gate is slow in fast crashes. Preview 12-month returns as of 2026-12-29: SPY 9.17%, EFA 6.33%, SHY 1.53%. If that ranking holds at month-end, GEM would hold SPY.
 - `research_context_2026`: 2026 ETF studies of unlevered trend rules often find weaker returns than buy-and-hold after 2013, with the remaining value concentrated in drawdown control. This desk is long-only and equity-heavy, so its 10-year reconstruction can look stronger than diversified futures trend following.
 
 ## Strategy research snapshot
@@ -40,7 +40,7 @@ Buy-and-hold SPY is the passive baseline. Past paper results are not a forecast.
 | donchian_55_20 | 419.87% | 17.93% | 1.01 | -25.08% | 1061 | $103,973.45 |
 | high_52w_ma200 | 173.05% | 10.57% | 0.73 | -33.72% | 338 | $54,610.42 |
 | tsmom_12m | 73.80% | 5.69% | 0.39 | -57.26% | 269 | $34,760.66 |
-| dual_momentum_gem | 38.36% | 3.30% | 0.28 | -39.45% | 45 | $27,671.62 |
+| dual_momentum_gem | 61.50% | 4.91% | 0.37 | -34.56% | 45 | $32,300.71 |
 | buy_hold_SPY | 282.45% | 14.36% | 0.83 | -33.72% | 1 | $76,489.14 |
 
 ## Current paper positions and signals
@@ -125,17 +125,17 @@ Buy-and-hold SPY is the passive baseline. Past paper results are not a forecast.
 ### dual_momentum_gem
 
 - Cash: $0.00
-- Equity: $27,671.62
+- Equity: $32,300.71
 - Open positions:
-  - EFA: qty 276.9932 @ avg 103.0500, mark 99.9000, uPnL $-872.53
+  - EFA: qty 323.3305 @ avg 103.0500, mark 99.9000, uPnL $-1,018.49
 - Long signals on last close:
   - EFA: completed month-end target EFA; book currently holds EFA
 - Last reconstructed trades:
-  - 2026-08-03 BUY 280.1562 EFA @ 105.0700 (signal 2026-07-31) — dual momentum month-end rebalance
-  - 2026-10-01 SELL 280.1562 EFA @ 102.7500 (signal 2026-09-30) — dual momentum month-end rebalance
-  - 2026-10-01 BUY 37.7452 SPY @ 761.8800 (signal 2026-09-30) — dual momentum month-end rebalance
-  - 2026-11-02 SELL 37.7452 SPY @ 756.9900 (signal 2026-10-30) — dual momentum month-end rebalance
-  - 2026-11-02 BUY 276.9932 EFA @ 103.0500 (signal 2026-10-30) — dual momentum month-end rebalance
+  - 2026-08-03 BUY 327.0226 EFA @ 105.0700 (signal 2026-07-31) — dual momentum month-end rebalance
+  - 2026-10-01 SELL 327.0226 EFA @ 102.7500 (signal 2026-09-30) — dual momentum month-end rebalance
+  - 2026-10-01 BUY 44.0594 SPY @ 761.8800 (signal 2026-09-30) — dual momentum month-end rebalance
+  - 2026-11-02 SELL 44.0594 SPY @ 756.9900 (signal 2026-10-30) — dual momentum month-end rebalance
+  - 2026-11-02 BUY 323.3305 EFA @ 103.0500 (signal 2026-10-30) — dual momentum month-end rebalance
 
 ## Trade control notes
 
@@ -144,7 +144,9 @@ Buy-and-hold SPY is the passive baseline. Past paper results are not a forecast.
 - Incomplete current-session bars are dropped before any signal is computed.
 - BTC-USD daily bars are dated in UTC. Twelve-month and 52-week BTC windows use calendar days.
 - Prices used for signals and fills are rounded to cents so Yahoo adjusted-price jitter cannot rewrite history.
+- If Yahoo moves an adjusted close by 1 cent versus the previous report, the desk keeps the previous cent.
 - History fingerprints compare adjusted closes in cents and ignore 1-cent Yahoo jitter.
+- GEM 12-month returns use the last session of the same month one year earlier.
 - SMA and Donchian rules use dividend-adjusted prices; unadjusted broker charts can disagree near a moving average.
 - The auditor replays cash, quantity, costs, fill dates, and fill prices.
 - This desk does not send live orders.
