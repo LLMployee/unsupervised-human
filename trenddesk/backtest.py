@@ -16,22 +16,6 @@ def _stable_market(market: dict[str, list[Bar]]) -> dict[str, list[Bar]]:
     return {symbol: _stable_bars(bars) for symbol, bars in market.items()}
 
 
-def _align_calendar(series: dict[str, list[Bar]]) -> list[date]:
-    calendars = [set(bar.date for bar in bars) for bars in series.values()]
-    if not calendars:
-        return []
-    common = set.intersection(*calendars)
-    return sorted(common)
-
-
-def _bar_on(bars: list[Bar], day: date) -> Bar | None:
-    # Bars are sorted; linear scan is fine for ~2.5k rows.
-    for bar in bars:
-        if bar.date == day:
-            return bar
-    return None
-
-
 def _index_map(bars: list[Bar]) -> dict[date, Bar]:
     return {bar.date: bar for bar in bars}
 
@@ -47,9 +31,11 @@ def _metrics(starting: float, curve: list[tuple[date, float]]) -> dict[str, floa
         }
     equity = [pt[1] for pt in curve]
     days = (curve[-1][0] - curve[0][0]).days
+    # Mixed ETF/BTC books mark on weekends, so Sharpe uses a 365-day year there.
+    periods = 365 if any(day.weekday() >= 5 for day, _ in curve) else 252
     return {
         "cagr": cagr(starting, equity[-1], days),
-        "sharpe": sharpe(daily_returns(equity)),
+        "sharpe": sharpe(daily_returns(equity), periods=periods),
         "max_drawdown": max_drawdown(equity),
         "total_return": equity[-1] / starting - 1.0,
         "ending_equity": equity[-1],
@@ -150,11 +136,14 @@ class PaperBook:
         signal_date: date,
         fill_date: date,
         reason: str,
+        tradable: set[str] | None = None,
     ) -> None:
         equity = self.equity(prices)
         # Sell first so buys have cash.
         symbols = sorted(set(self.qty) | set(target_weights) | set(prices))
         for symbol in symbols:
+            if tradable is not None and symbol not in tradable:
+                continue
             price = prices.get(symbol)
             if price is None or price <= 0:
                 continue
@@ -166,6 +155,8 @@ class PaperBook:
                 self._fill(symbol, "SELL", -delta, price, signal_date, fill_date, reason)
         equity = self.equity(prices)
         for symbol in symbols:
+            if tradable is not None and symbol not in tradable:
+                continue
             price = prices.get(symbol)
             if price is None or price <= 0:
                 continue
@@ -183,6 +174,30 @@ def _equal_weight_targets(signals: dict[str, Signal], universe: list[str]) -> di
         return {symbol: 0.0 for symbol in universe}
     weight = 1.0 / len(longs)
     return {symbol: (weight if symbol in longs else 0.0) for symbol in universe}
+
+
+def _union_calendar(series: dict[str, list[Bar]]) -> list[date]:
+    days: set[date] = set()
+    for bars in series.values():
+        days.update(bar.date for bar in bars)
+    return sorted(days)
+
+
+def _pending_fill_complete(
+    book: PaperBook,
+    symbol: str,
+    target_weight: float,
+    others_waiting: bool,
+) -> bool:
+    held = book.position_qty(symbol)
+    if target_weight <= 0:
+        return held <= 1e-8
+    if held <= 1e-8:
+        return False
+    # Cash can still be locked in names that trade on a later session.
+    if others_waiting and book.cash < 1.0:
+        return False
+    return True
 
 
 def run_per_symbol_strategy(
@@ -205,38 +220,72 @@ def run_per_symbol_strategy(
             signals = fn(symbol, bars)
         signal_map[symbol] = {sig.date: sig for sig in signals}
 
-    calendar = _align_calendar({symbol: market[symbol] for symbol in universe})
+    # Union calendar so BTC-USD can fill on weekends and US holidays.
+    calendar = _union_calendar({symbol: market[symbol] for symbol in universe})
     book = PaperBook(strategy, starting_cash)
     curve: list[tuple[date, float]] = []
     pending_weights: dict[str, float] | None = None
     pending_signal_date: date | None = None
     pending_reason = ""
+    pending_awaiting: set[str] | None = None
     last_targets = {symbol: 0.0 for symbol in universe}
+    last_signal: dict[str, Signal] = {}
+    last_close: dict[str, float] = {}
+    last_open: dict[str, float] = {}
 
-    for i, day in enumerate(calendar):
-        open_prices = {symbol: bar_maps[symbol][day].adj_open for symbol in universe}
-        close_prices = {symbol: bar_maps[symbol][day].adj_close for symbol in universe}
+    for day in calendar:
+        tradable = {symbol for symbol in universe if day in bar_maps[symbol]}
+        for symbol in tradable:
+            bar = bar_maps[symbol][day]
+            last_open[symbol] = bar.adj_open
+            last_close[symbol] = bar.adj_close
+        open_prices = {symbol: last_open[symbol] for symbol in universe if symbol in last_open}
+        close_prices = {symbol: last_close[symbol] for symbol in universe if symbol in last_close}
 
-        if pending_weights is not None and pending_signal_date is not None:
-            book.rebalance(pending_weights, open_prices, pending_signal_date, day, pending_reason)
-            pending_weights = None
+        if pending_weights is not None and pending_signal_date is not None and pending_awaiting and tradable:
+            fill_prices = dict(close_prices)
+            fill_prices.update({symbol: open_prices[symbol] for symbol in tradable if symbol in open_prices})
+            to_fill = tradable & pending_awaiting
+            if to_fill:
+                book.rebalance(
+                    pending_weights,
+                    fill_prices,
+                    pending_signal_date,
+                    day,
+                    pending_reason,
+                    tradable=to_fill,
+                )
+                others_waiting = bool(pending_awaiting - to_fill)
+                for symbol in list(to_fill):
+                    if _pending_fill_complete(
+                        book,
+                        symbol,
+                        pending_weights.get(symbol, 0.0),
+                        others_waiting,
+                    ):
+                        pending_awaiting.discard(symbol)
+            if not pending_awaiting:
+                pending_weights = None
+                pending_awaiting = None
 
         equity = book.equity(close_prices)
         curve.append((day, equity))
 
-        today_signals = {symbol: signal_map[symbol][day] for symbol in universe if day in signal_map[symbol]}
-        targets = _equal_weight_targets(today_signals, universe)
+        for symbol in universe:
+            if day in signal_map[symbol]:
+                last_signal[symbol] = signal_map[symbol][day]
+        targets = _equal_weight_targets(last_signal, universe)
         if targets != last_targets:
             pending_weights = targets
             pending_signal_date = day
+            pending_awaiting = set(universe)
             longs = [s for s, w in targets.items() if w > 0]
             pending_reason = (
                 f"{strategy} targets {', '.join(longs)}" if longs else f"{strategy} flat"
             )
             last_targets = targets
 
-    last_day = calendar[-1]
-    close_prices = {symbol: bar_maps[symbol][last_day].adj_close for symbol in universe}
+    close_prices = {symbol: last_close[symbol] for symbol in universe if symbol in last_close}
     positions = [
         Position(
             symbol=symbol,
@@ -247,14 +296,13 @@ def run_per_symbol_strategy(
         for symbol, qty in sorted(book.qty.items())
         if qty > 0
     ]
-    today_signals = [
-        signal_map[symbol][last_day] for symbol in universe if last_day in signal_map[symbol]
-    ]
+    today_signals = [last_signal[symbol] for symbol in universe if symbol in last_signal]
     pending = []
     if pending_weights is not None and pending_signal_date is not None:
         pending = [
             Signal(strategy, symbol, pending_signal_date, pending_weights.get(symbol, 0.0), pending_reason)
             for symbol in universe
+            if pending_awaiting is None or symbol in pending_awaiting
         ]
 
     metrics = _metrics(starting_cash, curve)

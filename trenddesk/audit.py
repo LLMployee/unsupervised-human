@@ -147,6 +147,16 @@ def _audit_trade(trade: Trade, maps: dict[str, dict[date, Bar]], prev_fill: date
                 f"{trade.trade_id} filled on the signal bar; expected next-session open",
             )
         )
+    symbol_days = sorted(maps.get(trade.symbol, {}))
+    next_session = next((day for day in symbol_days if day > trade.signal_date), None)
+    if next_session is not None and trade.fill_date < next_session:
+        issues.append(
+            CheckIssue(
+                "error",
+                "NEXT_SESSION_FILL",
+                f"{trade.trade_id} filled {trade.fill_date} before next {trade.symbol} session {next_session}",
+            )
+        )
     if prev_fill and trade.fill_date < prev_fill:
         issues.append(CheckIssue("error", "TIME_TRAVEL", f"{trade.trade_id} fill date moved backwards"))
 

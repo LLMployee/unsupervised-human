@@ -37,7 +37,7 @@ python3 -m unittest discover -s tests -v
 
 Universe: `SPY`, `QQQ`, `IWM`, `EFA`, `TLT`, `GLD`, `BTC-USD`, cash proxy `SHY`.
 
-Signals are taken on the session close. Paper fills use the next session adjusted open, with 5 bps one-way costs.
+Signals are taken on the session close. Paper fills use the next session adjusted open, with 5 bps one-way costs. US ETF fills wait for the next US session. BTC-USD fills use the next UTC daily bar, including weekends and US holidays. A BTC buy can wait for the next US session when cash is still locked in ETF positions.
 
 Yahoo bars are dated in each venue's own timezone: US ETFs in America/New_York, BTC-USD in UTC. Incomplete current-session bars are dropped. Twelve-month and 52-week windows use 252 sessions on exchange calendars and 365 calendar days on BTC-USD. Dual momentum uses published month-end to month-end 12-month returns. A completed month-end close is a decision bar even before the next session prints, so the paper desk can queue the next-open fill. Signals and fills use dividend-adjusted prices rounded to cents. If Yahoo moves an adjusted close by 1 cent versus the previous report, the desk keeps the previous cent so reconstructed quantities stay stable. History fingerprints compare adjusted closes in cents and ignore 1-cent Yahoo jitter.
 

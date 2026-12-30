@@ -117,6 +117,8 @@ def render_markdown(
         "",
         "- Every fill is reconstructed from published rules and Yahoo daily bars.",
         "- Signals use the session close; fills use the next session adjusted open.",
+        "- BTC-USD fills use the next UTC daily bar, including weekends and US holidays.",
+        "- A BTC buy can wait for the next US session when cash is still locked in ETF positions.",
         "- Incomplete current-session bars are dropped before any signal is computed.",
         "- BTC-USD daily bars are dated in UTC. Twelve-month and 52-week BTC windows use calendar days.",
         "- Prices used for signals and fills are rounded to cents so Yahoo adjusted-price jitter cannot rewrite history.",
