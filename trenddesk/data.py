@@ -8,7 +8,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from trenddesk.config import CACHE_DIR, YAHOO_RANGE
+from trenddesk.config import CACHE_DIR, CACHE_MAX_AGE_HOURS, YAHOO_RANGE
 from trenddesk.models import Bar
 
 NY = ZoneInfo("America/New_York")
@@ -45,6 +45,17 @@ def fetch_yahoo_chart(symbol: str, range_: str = YAHOO_RANGE, timeout: int = 30)
     return results[0]
 
 
+def exchange_tz(result: dict):
+    meta = result.get("meta") or {}
+    name = meta.get("exchangeTimezoneName") or "America/New_York"
+    if name in {"UTC", "Etc/UTC", "GMT"}:
+        return timezone.utc
+    try:
+        return ZoneInfo(name)
+    except Exception:
+        return NY
+
+
 def parse_bars(result: dict) -> list[Bar]:
     timestamps = result.get("timestamp") or []
     indicators = result.get("indicators") or {}
@@ -56,6 +67,7 @@ def parse_bars(result: dict) -> list[Bar]:
     closes = quote.get("close") or []
     volumes = quote.get("volume") or []
     adj = adj_block.get("adjclose") or closes
+    tz = exchange_tz(result)
 
     bars: list[Bar] = []
     for i, ts in enumerate(timestamps):
@@ -69,7 +81,7 @@ def parse_bars(result: dict) -> list[Bar]:
         if any(v is None for v in values):
             continue
         volume = volumes[i] if i < len(volumes) and volumes[i] is not None else 0.0
-        session = datetime.fromtimestamp(ts, tz=timezone.utc).astimezone(NY).date()
+        session = datetime.fromtimestamp(ts, tz=timezone.utc).astimezone(tz).date()
         bars.append(
             Bar(
                 date=session,
@@ -89,7 +101,31 @@ def parse_bars(result: dict) -> list[Bar]:
     return [deduped[d] for d in sorted(deduped)]
 
 
-def load_symbol(symbol: str, max_age_hours: float = 6.0, use_cache: bool = True) -> list[Bar]:
+def drop_incomplete_bars(bars: list[Bar], result: dict, now: datetime | None = None) -> list[Bar]:
+    """Keep only completed daily bars.
+
+    Yahoo includes the current session while it is still printing. ETF signals
+    must wait for the cash close; crypto daily bars are complete after the UTC day.
+    """
+    if not bars:
+        return bars
+    meta = result.get("meta") or {}
+    tz = exchange_tz(result)
+    now = now or datetime.now(tz)
+    instrument = str(meta.get("instrumentType") or "").upper()
+    last = bars[-1]
+    if instrument == "CRYPTOCURRENCY" or tz is timezone.utc:
+        utc_today = now.astimezone(timezone.utc).date()
+        if last.date >= utc_today:
+            return bars[:-1]
+        return bars
+    local_now = now.astimezone(tz)
+    if last.date == local_now.date() and (local_now.hour, local_now.minute) < (16, 0):
+        return bars[:-1]
+    return bars
+
+
+def load_symbol(symbol: str, max_age_hours: float = CACHE_MAX_AGE_HOURS, use_cache: bool = True) -> list[Bar]:
     path = _cache_path(symbol)
     if use_cache and path.exists():
         age_hours = (time.time() - path.stat().st_mtime) / 3600.0
@@ -108,7 +144,7 @@ def load_symbol(symbol: str, max_age_hours: float = 6.0, use_cache: bool = True)
                 for row in raw
             ]
     result = fetch_yahoo_chart(symbol)
-    bars = parse_bars(result)
+    bars = drop_incomplete_bars(parse_bars(result), result)
     if not bars:
         raise DataError(f"No usable bars for {symbol}")
     path.write_text(
@@ -130,12 +166,16 @@ def load_symbol(symbol: str, max_age_hours: float = 6.0, use_cache: bool = True)
     return bars
 
 
-def load_universe(symbols: list[str], pause_s: float = 0.15) -> dict[str, list[Bar]]:
+def load_universe(
+    symbols: list[str],
+    pause_s: float = 0.15,
+    max_age_hours: float = CACHE_MAX_AGE_HOURS,
+) -> dict[str, list[Bar]]:
     out: dict[str, list[Bar]] = {}
     errors: dict[str, str] = {}
     for i, symbol in enumerate(symbols):
         try:
-            out[symbol] = load_symbol(symbol)
+            out[symbol] = load_symbol(symbol, max_age_hours=max_age_hours)
         except DataError as exc:
             errors[symbol] = str(exc)
         if i < len(symbols) - 1:

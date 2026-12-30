@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from datetime import timedelta
+
+from trenddesk.models import Bar
 
 
 def sma(values: Sequence[float], window: int) -> list[float | None]:
@@ -84,3 +87,46 @@ def daily_returns(equity: Sequence[float]) -> list[float]:
         prev = equity[i - 1]
         out.append(0.0 if prev == 0 else equity[i] / prev - 1.0)
     return out
+
+
+def is_seven_day_market(bars: Sequence[Bar]) -> bool:
+    """True when bars print on weekends, as BTC-USD does."""
+    if len(bars) < 21:
+        return False
+    sample = bars[-60:] if len(bars) >= 60 else bars
+    weekend_prints = sum(1 for bar in sample if bar.date.weekday() >= 5)
+    return weekend_prints >= 4
+
+
+def lookback_close(bars: Sequence[Bar], index: int, sessions: int, calendar_days: int) -> float | None:
+    """Close from `sessions` bars ago, or `calendar_days` ago on 24/7 markets."""
+    if index < 0 or index >= len(bars):
+        return None
+    if is_seven_day_market(bars):
+        target = bars[index].date - timedelta(days=calendar_days)
+        j = index
+        while j >= 0 and bars[j].date > target:
+            j -= 1
+        if j < 0:
+            return None
+        return bars[j].adj_close
+    prior = index - sessions
+    if prior < 0:
+        return None
+    return bars[prior].adj_close
+
+
+def window_high_close(bars: Sequence[Bar], index: int, sessions: int, calendar_days: int) -> float | None:
+    """Highest close in a session window, or a calendar window on 24/7 markets."""
+    if index < 0 or index >= len(bars):
+        return None
+    if is_seven_day_market(bars):
+        start = bars[index].date - timedelta(days=calendar_days - 1)
+        if bars[0].date > start:
+            return None
+        highs = [bar.adj_close for bar in bars[: index + 1] if bar.date >= start]
+        return max(highs) if highs else None
+    if index < sessions - 1:
+        return None
+    window = [bars[i].adj_close for i in range(index - sessions + 1, index + 1)]
+    return max(window)

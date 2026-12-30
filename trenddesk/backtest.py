@@ -239,12 +239,6 @@ def run_per_symbol_strategy(
     pending = []
     if pending_weights is not None and pending_signal_date is not None:
         pending = [
-            today_signals[i]
-            for i in range(len(today_signals))
-            if today_signals[i].target != (1.0 if last_targets.get(today_signals[i].symbol, 0) else 0)
-        ]
-        # pending_weights already equals last_targets after the change; surface the new targets.
-        pending = [
             Signal(strategy, symbol, pending_signal_date, pending_weights.get(symbol, 0.0), pending_reason)
             for symbol in universe
         ]

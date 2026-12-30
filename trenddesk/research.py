@@ -7,26 +7,30 @@ performance claims for this account.
 RESEARCH_NOTES = [
     {
         "rule": "golden_cross_50_200",
-        "summary": "Slow SMA trend filter. Recent ETF comparisons found 50/200 slower exits held winners longer than tight Donchian exits.",
+        "summary": "Slow SMA trend filter. On long SPY histories the main benefit is usually a smaller crash drawdown, not extra return versus buy-and-hold.",
     },
     {
         "rule": "sma200_trend",
-        "summary": "Price vs 200-day SMA is a simple absolute trend gate; it trades more often and can whipsaw.",
+        "summary": "Price vs 200-day SMA is a simple absolute trend gate. It trades more often than the golden cross and can whipsaw around the average.",
     },
     {
         "rule": "donchian_55_20",
-        "summary": "Classic Turtle-style breakout. Tends to cut winners faster via the 20-day exit.",
+        "summary": "Classic Turtle-style breakout. Recent unlevered ETF tests often trail buy-and-hold; the 20-day exit cuts winners faster than slow SMA filters.",
     },
     {
         "rule": "high_52w_ma200",
-        "summary": "Enter on a 52-week high only when price is above SMA200; exit on loss of SMA200. Historically tighter drawdowns in some ETF tests.",
+        "summary": "Enter on a 52-week high only when price is above SMA200; exit on loss of SMA200. On BTC-USD the 52-week window is 365 calendar days, not 252 daily bars.",
     },
     {
         "rule": "tsmom_12m",
-        "summary": "Time-series momentum: stay long while the 12-month return is positive, reviewed at month-end.",
+        "summary": "Time-series momentum: stay long while the 12-month return is positive, reviewed at month-end. ETF sleeves use 252 sessions; BTC-USD uses 365 calendar days.",
     },
     {
         "rule": "dual_momentum_gem",
-        "summary": "Absolute momentum gate (SPY vs SHY) plus relative choice between SPY and EFA. The absolute gate is the drawdown-control piece.",
+        "summary": "Absolute momentum gate (SPY vs SHY) plus relative choice between SPY and EFA. Public GEM trackers held international stocks through December 2026; the next decision is the 31 Dec month-end close. The 12-month gate is slow in fast crashes.",
+    },
+    {
+        "rule": "research_context_2026",
+        "summary": "2026 ETF studies of unlevered trend rules often find weaker returns than buy-and-hold after 2013, with the remaining value concentrated in drawdown control. This desk is long-only and equity-heavy, so its 10-year reconstruction can look stronger than diversified futures trend following.",
     },
 ]

@@ -1,6 +1,7 @@
 import unittest
 
-from trenddesk.indicators import cagr, max_drawdown, rolling_max, sma
+from trenddesk.indicators import cagr, lookback_close, max_drawdown, rolling_max, sma
+from tests.helpers import make_bars, trend_up
 
 
 class IndicatorTests(unittest.TestCase):
@@ -24,6 +25,11 @@ class IndicatorTests(unittest.TestCase):
 
     def test_cagr_one_year_double(self) -> None:
         self.assertAlmostEqual(cagr(100, 200, 365), 1.0, places=2)
+
+    def test_session_lookback_on_weekday_bars(self) -> None:
+        bars = make_bars(trend_up(300))
+        prior = lookback_close(bars, 260, sessions=252, calendar_days=365)
+        self.assertAlmostEqual(prior, bars[8].adj_close)
 
 
 if __name__ == "__main__":

@@ -76,8 +76,13 @@ def audit_sleeve(result: SleeveResult, market: dict[str, list[Bar]]) -> list[Che
 
     marked = cash
     last_prices: dict[str, float] = {}
+    asof = result.equity_curve[-1][0] if result.equity_curve else None
     for symbol, bars in market.items():
-        if bars:
+        if not bars:
+            continue
+        if asof is not None and asof in maps.get(symbol, {}):
+            last_prices[symbol] = maps[symbol][asof].adj_close
+        else:
             last_prices[symbol] = bars[-1].adj_close
     for symbol, held in qty.items():
         marked += held * last_prices.get(symbol, 0.0)

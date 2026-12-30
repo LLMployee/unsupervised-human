@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import date
 
-from trenddesk.indicators import rolling_max, rolling_min, sma
+from trenddesk.indicators import lookback_close, rolling_max, rolling_min, sma, window_high_close
 from trenddesk.models import Bar, Signal
 
 SignalFn = Callable[[str, list[Bar]], list[Signal]]
@@ -81,15 +81,15 @@ def donchian_55_20(symbol: str, bars: list[Bar]) -> list[Signal]:
 def high_52w(symbol: str, bars: list[Bar]) -> list[Signal]:
     closes = _closes(bars)
     slow = sma(closes, 200)
-    window_high = rolling_max(closes, 252, exclude_current=False)
     in_pos = False
     signals: list[Signal] = []
     for i, bar in enumerate(bars):
-        if slow[i] is None or window_high[i] is None:
+        window_high = window_high_close(bars, i, sessions=252, calendar_days=365)
+        if slow[i] is None or window_high is None:
             target = 0.0
-            reason = "warmup: need 252 sessions and SMA200"
+            reason = "warmup: need a 52-week window and SMA200"
         else:
-            at_high = closes[i] >= window_high[i] - 1e-12
+            at_high = closes[i] >= window_high - 1e-12
             if not in_pos and at_high and closes[i] > slow[i]:
                 in_pos = True
                 reason = f"52-week high {closes[i]:.4f} with close > SMA200 {slow[i]:.4f}"
@@ -109,15 +109,16 @@ def tsmom_12m(symbol: str, bars: list[Bar]) -> list[Signal]:
     closes = _closes(bars)
     signals: list[Signal] = []
     last_target = 0.0
-    last_reason = "warmup: need 252 sessions for 12-month momentum"
+    last_reason = "warmup: need a 12-month lookback for time-series momentum"
     for i, bar in enumerate(bars):
         # Only a completed month-end counts. The latest bar may be mid-month.
         month_end = i < len(bars) - 1 and bars[i + 1].date.month != bar.date.month
-        if i < 252:
+        prior = lookback_close(bars, i, sessions=252, calendar_days=365)
+        if prior is None or prior == 0:
             target = 0.0
             reason = last_reason
         elif month_end:
-            mom = closes[i] / closes[i - 252] - 1.0
+            mom = closes[i] / prior - 1.0
             last_target = 1.0 if mom > 0 else 0.0
             last_reason = f"12-month return {mom:.2%} {'>' if mom > 0 else '<='} 0"
             target = last_target

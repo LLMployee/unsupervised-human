@@ -1,22 +1,117 @@
 from __future__ import annotations
 
+import hashlib
+import json
 import sys
 from datetime import datetime, timezone
+from pathlib import Path
 
 from trenddesk.audit import audit_sleeve
 from trenddesk.backtest import run_buy_and_hold, run_dual_momentum, run_per_symbol_strategy
-from trenddesk.config import RISK_SYMBOLS, SLEEVE_CASH
+from trenddesk.config import REPORT_DIR, RISK_SYMBOLS, SLEEVE_CASH
 from trenddesk.health import load_and_check
-from trenddesk.models import CheckIssue, SleeveResult
+from trenddesk.models import Bar, CheckIssue, SleeveResult
 from trenddesk.report import render_markdown, write_reports
 from trenddesk.strategies import PER_SYMBOL_STRATEGIES
 
 
-def _payload(issues: list[CheckIssue], sleeves: list[SleeveResult], benchmark: SleeveResult, asof: str) -> dict:
+def market_fingerprint(market: dict[str, list[Bar]]) -> dict[str, dict[str, str | int]]:
+    out: dict[str, dict[str, str | int]] = {}
+    for symbol, bars in sorted(market.items()):
+        digest = hashlib.sha256()
+        for bar in bars:
+            digest.update(f"{bar.date.isoformat()},{bar.adj_close:.6f},{bar.adj_open:.6f}\n".encode())
+        out[symbol] = {
+            "bars": len(bars),
+            "first": bars[0].date.isoformat() if bars else "",
+            "last": bars[-1].date.isoformat() if bars else "",
+            "sha256": digest.hexdigest()[:16],
+        }
+    return out
+
+
+def _load_previous_report(path: Path = REPORT_DIR / "latest.json") -> dict | None:
+    if not path.exists():
+        return None
+    try:
+        return json.loads(path.read_text())
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
+def compare_with_previous(
+    previous: dict | None,
+    fingerprint: dict[str, dict[str, str | int]],
+    sleeves: list[SleeveResult],
+) -> list[CheckIssue]:
+    if not previous:
+        return [CheckIssue("info", "NO_PRIOR_REPORT", "No previous check report was available for comparison")]
+
+    issues: list[CheckIssue] = []
+    prior_fp = previous.get("data_fingerprint") or {}
+    for symbol, current in fingerprint.items():
+        old = prior_fp.get(symbol)
+        if not old:
+            continue
+        if old.get("last") == current.get("last") and old.get("sha256") != current.get("sha256"):
+            issues.append(
+                CheckIssue(
+                    "warning",
+                    "DATA_REVISION",
+                    f"{symbol} history changed while the last completed bar stayed {current.get('last')}",
+                )
+            )
+        elif old.get("sha256") != current.get("sha256") and old.get("last") != current.get("last"):
+            issues.append(
+                CheckIssue(
+                    "info",
+                    "DATA_REFRESH",
+                    f"{symbol} bars updated from {old.get('last')} to {current.get('last')}",
+                )
+            )
+
+    prior_sleeves = {row.get("strategy"): row for row in previous.get("sleeves") or []}
+    for sleeve in sleeves:
+        old = prior_sleeves.get(sleeve.strategy)
+        if not old:
+            continue
+        old_pos = sorted(p.get("symbol") for p in old.get("positions") or [])
+        new_pos = sorted(p.symbol for p in sleeve.positions)
+        if old_pos != new_pos:
+            issues.append(
+                CheckIssue(
+                    "info",
+                    "STANCE_CHANGE",
+                    f"{sleeve.strategy} positions changed from {old_pos or ['flat']} to {new_pos or ['flat']}",
+                )
+            )
+        old_longs = sorted(sig.get("symbol") for sig in old.get("signals_today") or [] if sig.get("target", 0) > 0)
+        new_longs = sorted(sig.symbol for sig in sleeve.signals_today if sig.target > 0)
+        if old_longs != new_longs:
+            issues.append(
+                CheckIssue(
+                    "info",
+                    "SIGNAL_CHANGE",
+                    f"{sleeve.strategy} long signals changed from {old_longs or ['none']} to {new_longs or ['none']}",
+                )
+            )
+    if not issues:
+        issues.append(CheckIssue("info", "PRIOR_CHECK_STABLE", "No stance change versus the previous report"))
+    return issues
+
+
+def _payload(
+    issues: list[CheckIssue],
+    sleeves: list[SleeveResult],
+    benchmark: SleeveResult,
+    asof: str,
+    fingerprint: dict[str, dict[str, str | int]],
+) -> dict:
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "market_asof": asof,
         "paper_only": True,
+        "data_fingerprint": fingerprint,
         "issues": [
             {"severity": i.severity, "code": i.code, "message": i.message, "context": i.context} for i in issues
         ],
@@ -59,6 +154,7 @@ def _payload(issues: list[CheckIssue], sleeves: list[SleeveResult], benchmark: S
 
 def run_check() -> int:
     today = datetime.now(timezone.utc).date()
+    previous = _load_previous_report()
     market, issues = load_and_check(today=today)
     if not market or any(i.severity == "error" and i.code in {"DATA_FETCH", "MISSING_SYMBOL"} for i in issues):
         print("System check failed during data load.", file=sys.stderr)
@@ -75,11 +171,14 @@ def run_check() -> int:
     for sleeve in sleeves + [benchmark]:
         issues.extend(audit_sleeve(sleeve, market))
 
+    fingerprint = market_fingerprint(market)
+    issues.extend(compare_with_previous(previous, fingerprint, sleeves))
+
     equity_asof = market["SPY"][-1].date.isoformat()
     crypto_asof = market["BTC-USD"][-1].date.isoformat()
     asof = f"US ETFs {equity_asof}; BTC-USD {crypto_asof}"
     markdown = render_markdown(asof, issues, sleeves, benchmark)
-    md_path, json_path = write_reports(markdown, _payload(issues, sleeves, benchmark, asof))
+    md_path, json_path = write_reports(markdown, _payload(issues, sleeves, benchmark, asof, fingerprint))
 
     errors = [i for i in issues if i.severity == "error"]
     print(markdown)

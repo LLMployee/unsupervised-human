@@ -3,9 +3,10 @@ from __future__ import annotations
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-CACHE_DIR = ROOT / "data" / "cache"
+CACHE_DIR = ROOT / "data" / "cache" / "v2"
 REPORT_DIR = ROOT / "reports"
 STATE_DIR = ROOT / "state"
+CACHE_MAX_AGE_HOURS = 0.25
 
 # Liquid, trend-friendly paper universe. No live broker is configured.
 RISK_SYMBOLS = ["SPY", "QQQ", "IWM", "EFA", "TLT", "GLD", "BTC-USD"]

@@ -114,6 +114,8 @@ def render_markdown(
         "",
         "- Every fill is reconstructed from published rules and Yahoo daily bars.",
         "- Signals use the session close; fills use the next session adjusted open.",
+        "- Incomplete current-session bars are dropped before any signal is computed.",
+        "- BTC-USD daily bars are dated in UTC. Twelve-month and 52-week BTC windows use calendar days.",
         "- The auditor replays cash, quantity, costs, fill dates, and fill prices.",
         "- This desk does not send live orders.",
         "",
