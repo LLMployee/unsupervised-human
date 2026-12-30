@@ -1,0 +1,1419 @@
+{
+  "generated_at": "2026-12-30T08:46:27.348404+00:00",
+  "market_asof": "US ETFs 2026-12-29; BTC-USD 2026-12-29",
+  "paper_only": true,
+  "data_fingerprint": {
+    "BTC-USD": {
+      "bars": 3652,
+      "first": "2016-12-30",
+      "last": "2026-12-29",
+      "sha256": "18736b117fdffcb5"
+    },
+    "EFA": {
+      "bars": 2512,
+      "first": "2016-12-30",
+      "last": "2026-12-29",
+      "sha256": "13b436f79b3330e5"
+    },
+    "GLD": {
+      "bars": 2512,
+      "first": "2016-12-30",
+      "last": "2026-12-29",
+      "sha256": "e135c5200641f723"
+    },
+    "IWM": {
+      "bars": 2512,
+      "first": "2016-12-30",
+      "last": "2026-12-29",
+      "sha256": "fd17782ea5b05971"
+    },
+    "QQQ": {
+      "bars": 2512,
+      "first": "2016-12-30",
+      "last": "2026-12-29",
+      "sha256": "348f9bcb802e1b6a"
+    },
+    "SHY": {
+      "bars": 2512,
+      "first": "2016-12-30",
+      "last": "2026-12-29",
+      "sha256": "1e1564a7761dd944"
+    },
+    "SPY": {
+      "bars": 2512,
+      "first": "2016-12-30",
+      "last": "2026-12-29",
+      "sha256": "293482820f71b2ba"
+    },
+    "TLT": {
+      "bars": 2512,
+      "first": "2016-12-30",
+      "last": "2026-12-29",
+      "sha256": "20a03a7be85052af"
+    }
+  },
+  "issues": [
+    {
+      "severity": "info",
+      "code": "PAPER_ONLY",
+      "message": "Live trading is disabled; all fills are simulated",
+      "context": {}
+    },
+    {
+      "severity": "info",
+      "code": "DATA_OK",
+      "message": "Loaded 8 symbols with usable daily bars",
+      "context": {}
+    },
+    {
+      "severity": "info",
+      "code": "SLEEVE_OK",
+      "message": "golden_cross_50_200: 441 trades reconstructed and ledger balanced",
+      "context": {}
+    },
+    {
+      "severity": "info",
+      "code": "SLEEVE_OK",
+      "message": "sma200_trend: 2252 trades reconstructed and ledger balanced",
+      "context": {}
+    },
+    {
+      "severity": "info",
+      "code": "SLEEVE_OK",
+      "message": "donchian_55_20: 1075 trades reconstructed and ledger balanced",
+      "context": {}
+    },
+    {
+      "severity": "info",
+      "code": "SLEEVE_OK",
+      "message": "high_52w_ma200: 338 trades reconstructed and ledger balanced",
+      "context": {}
+    },
+    {
+      "severity": "info",
+      "code": "SLEEVE_OK",
+      "message": "tsmom_12m: 255 trades reconstructed and ledger balanced",
+      "context": {}
+    },
+    {
+      "severity": "info",
+      "code": "SLEEVE_OK",
+      "message": "dual_momentum_gem: 45 trades reconstructed and ledger balanced",
+      "context": {}
+    },
+    {
+      "severity": "info",
+      "code": "SLEEVE_OK",
+      "message": "buy_hold_SPY: 1 trades reconstructed and ledger balanced",
+      "context": {}
+    },
+    {
+      "severity": "info",
+      "code": "PRIOR_CHECK_STABLE",
+      "message": "No stance change versus the previous report",
+      "context": {}
+    }
+  ],
+  "sleeves": [
+    {
+      "strategy": "golden_cross_50_200",
+      "metrics": {
+        "cagr": 0.22748489053686205,
+        "sharpe": 0.9587467795268478,
+        "max_drawdown": -0.3550810193918734,
+        "total_return": 6.7588254255368865,
+        "ending_equity": 155176.50851073774,
+        "trades": 441.0
+      },
+      "cash": 1.4551915228366852e-11,
+      "ending_equity": 155176.50851073774,
+      "positions": [
+        {
+          "symbol": "SPY",
+          "quantity": 210.76032487311056,
+          "avg_price": 690.0361139736635,
+          "market_price": 736.27001953125
+        }
+      ],
+      "trade_count": 441,
+      "last_trades": [
+        {
+          "trade_id": "golden_cross_50_200-00432",
+          "strategy": "golden_cross_50_200",
+          "symbol": "SPY",
+          "side": "BUY",
+          "signal_date": "2026-11-20",
+          "fill_date": "2026-11-23",
+          "quantity": 8.299492928849503,
+          "price": 721.976158561782,
+          "notional": 5992.036022781437,
+          "cost": 2.9960180113907184,
+          "reason": "golden_cross_50_200 targets SPY, QQQ, EFA, BTC-USD",
+          "cash_after": 9.094947017729282e-13,
+          "position_after": 55.14435465090879
+        },
+        {
+          "trade_id": "golden_cross_50_200-00433",
+          "strategy": "golden_cross_50_200",
+          "symbol": "BTC-USD",
+          "side": "SELL",
+          "signal_date": "2026-12-04",
+          "fill_date": "2026-12-07",
+          "quantity": 0.6512070474427002,
+          "price": 46408.94921875,
+          "notional": 30221.834795660394,
+          "cost": 15.110917397830198,
+          "reason": "golden_cross_50_200 targets SPY, QQQ, EFA",
+          "cash_after": 30206.723878262565,
+          "position_after": 0.0
+        },
+        {
+          "trade_id": "golden_cross_50_200-00434",
+          "strategy": "golden_cross_50_200",
+          "symbol": "EFA",
+          "side": "BUY",
+          "signal_date": "2026-12-04",
+          "fill_date": "2026-12-07",
+          "quantity": 91.48766547156958,
+          "price": 100.78509399849625,
+          "notional": 9220.59296425512,
+          "cost": 4.61029648212756,
+          "reason": "golden_cross_50_200 targets SPY, QQQ, EFA",
+          "cash_after": 20981.52061752532,
+          "position_after": 496.5824229948915
+        },
+        {
+          "trade_id": "golden_cross_50_200-00435",
+          "strategy": "golden_cross_50_200",
+          "symbol": "QQQ",
+          "side": "BUY",
+          "signal_date": "2026-12-04",
+          "fill_date": "2026-12-07",
+          "quantity": 16.697399254267168,
+          "price": 645.6133031986091,
+          "notional": 10780.063087373417,
+          "cost": 5.390031543686709,
+          "reason": "golden_cross_50_200 targets SPY, QQQ, EFA",
+          "cash_after": 10196.067498608216,
+          "position_after": 77.52025234236065
+        },
+        {
+          "trade_id": "golden_cross_50_200-00436",
+          "strategy": "golden_cross_50_200",
+          "symbol": "SPY",
+          "side": "BUY",
+          "signal_date": "2026-12-04",
+          "fill_date": "2026-12-07",
+          "quantity": 14.10506585839377,
+          "price": 722.5043906149066,
+          "notional": 10190.972012601915,
+          "cost": 5.095486006300957,
+          "reason": "golden_cross_50_200 targets SPY, QQQ, EFA",
+          "cash_after": 0.0,
+          "position_after": 69.24942050930255
+        },
+        {
+          "trade_id": "golden_cross_50_200-00437",
+          "strategy": "golden_cross_50_200",
+          "symbol": "EFA",
+          "side": "SELL",
+          "signal_date": "2026-12-08",
+          "fill_date": "2026-12-09",
+          "quantity": 496.5824229948915,
+          "price": 100.76521420657558,
+          "notional": 50038.23422430056,
+          "cost": 25.019117112150283,
+          "reason": "golden_cross_50_200 targets SPY, QQQ",
+          "cash_after": 50013.215107188415,
+          "position_after": 0.0
+        },
+        {
+          "trade_id": "golden_cross_50_200-00438",
+          "strategy": "golden_cross_50_200",
+          "symbol": "QQQ",
+          "side": "BUY",
+          "signal_date": "2026-12-08",
+          "fill_date": "2026-12-09",
+          "quantity": 38.587463738083486,
+          "price": 645.5534108748305,
+          "notional": 24910.268833128634,
+          "cost": 12.455134416564317,
+          "reason": "golden_cross_50_200 targets SPY, QQQ",
+          "cash_after": 25090.491139643218,
+          "position_after": 116.10771608044413
+        },
+        {
+          "trade_id": "golden_cross_50_200-00439",
+          "strategy": "golden_cross_50_200",
+          "symbol": "SPY",
+          "side": "BUY",
+          "signal_date": "2026-12-08",
+          "fill_date": "2026-12-09",
+          "quantity": 34.836635462397446,
+          "price": 719.8729679457851,
+          "notional": 25077.95216356144,
+          "cost": 12.53897608178072,
+          "reason": "golden_cross_50_200 targets SPY, QQQ",
+          "cash_after": -3.637978807091713e-12,
+          "position_after": 104.0860559717
+        },
+        {
+          "trade_id": "golden_cross_50_200-00440",
+          "strategy": "golden_cross_50_200",
+          "symbol": "QQQ",
+          "side": "SELL",
+          "signal_date": "2026-12-15",
+          "fill_date": "2026-12-16",
+          "quantity": 116.10771608044413,
+          "price": 634.2531239590969,
+          "notional": 73641.68163977757,
+          "cost": 36.82084081988879,
+          "reason": "golden_cross_50_200 targets SPY",
+          "cash_after": 73604.86079895768,
+          "position_after": 0.0
+        },
+        {
+          "trade_id": "golden_cross_50_200-00441",
+          "strategy": "golden_cross_50_200",
+          "symbol": "SPY",
+          "side": "BUY",
+          "signal_date": "2026-12-15",
+          "fill_date": "2026-12-16",
+          "quantity": 106.67426890141056,
+          "price": 689.6515675075285,
+          "notional": 73568.07676057739,
+          "cost": 36.78403838028869,
+          "reason": "golden_cross_50_200 targets SPY",
+          "cash_after": 1.4551915228366852e-11,
+          "position_after": 210.76032487311056
+        }
+      ],
+      "signals_today": [
+        {
+          "symbol": "SPY",
+          "date": "2026-12-29",
+          "target": 1.0,
+          "reason": "SMA50 735.3435 > SMA200 733.6551"
+        },
+        {
+          "symbol": "QQQ",
+          "date": "2026-12-29",
+          "target": 0.0,
+          "reason": "SMA50 670.1260 <= SMA200 687.4714"
+        },
+        {
+          "symbol": "IWM",
+          "date": "2026-12-29",
+          "target": 0.0,
+          "reason": "SMA50 271.2330 <= SMA200 278.8309"
+        },
+        {
+          "symbol": "EFA",
+          "date": "2026-12-29",
+          "target": 0.0,
+          "reason": "SMA50 100.7168 <= SMA200 101.9408"
+        },
+        {
+          "symbol": "TLT",
+          "date": "2026-12-29",
+          "target": 0.0,
+          "reason": "SMA50 80.3025 <= SMA200 81.3539"
+        },
+        {
+          "symbol": "GLD",
+          "date": "2026-12-29",
+          "target": 0.0,
+          "reason": "SMA50 349.4384 <= SMA200 389.2085"
+        },
+        {
+          "symbol": "BTC-USD",
+          "date": "2026-12-29",
+          "target": 0.0,
+          "reason": "SMA50 54489.2305 <= SMA200 68172.0870"
+        }
+      ]
+    },
+    {
+      "strategy": "sma200_trend",
+      "metrics": {
+        "cagr": 0.2165378055596272,
+        "sharpe": 0.9576097853577221,
+        "max_drawdown": -0.3550810193918734,
+        "total_return": 6.094250277218757,
+        "ending_equity": 141885.00554437513,
+        "trades": 2252.0
+      },
+      "cash": 0.0,
+      "ending_equity": 141885.00554437513,
+      "positions": [
+        {
+          "symbol": "SPY",
+          "quantity": 192.7078405755363,
+          "avg_price": 736.6199951171874,
+          "market_price": 736.27001953125
+        }
+      ],
+      "trade_count": 2252,
+      "last_trades": [
+        {
+          "trade_id": "sma200_trend-02243",
+          "strategy": "sma200_trend",
+          "symbol": "EFA",
+          "side": "BUY",
+          "signal_date": "2026-11-13",
+          "fill_date": "2026-11-16",
+          "quantity": 370.5870820565464,
+          "price": 103.08085392736177,
+          "notional": 38200.43287283809,
+          "cost": 19.100216436419046,
+          "reason": "sma200_trend targets SPY, EFA",
+          "cash_after": 38589.28923252519,
+          "position_after": 748.7156252302218
+        },
+        {
+          "trade_id": "sma200_trend-02244",
+          "strategy": "sma200_trend",
+          "symbol": "SPY",
+          "side": "BUY",
+          "signal_date": "2026-11-13",
+          "fill_date": "2026-11-16",
+          "quantity": 51.61773937429396,
+          "price": 747.2238168108956,
+          "notional": 38570.004230409984,
+          "cost": 19.285002115204993,
+          "reason": "sma200_trend targets SPY, EFA",
+          "cash_after": 0.0,
+          "position_after": 103.23528110782968
+        },
+        {
+          "trade_id": "sma200_trend-02245",
+          "strategy": "sma200_trend",
+          "symbol": "EFA",
+          "side": "SELL",
+          "signal_date": "2026-11-16",
+          "fill_date": "2026-11-17",
+          "quantity": 748.7156252302218,
+          "price": 101.2323156223758,
+          "notional": 75794.21648471024,
+          "cost": 37.897108242355124,
+          "reason": "sma200_trend targets SPY",
+          "cash_after": 75756.31937646789,
+          "position_after": 0.0
+        },
+        {
+          "trade_id": "sma200_trend-02246",
+          "strategy": "sma200_trend",
+          "symbol": "SPY",
+          "side": "BUY",
+          "signal_date": "2026-11-16",
+          "fill_date": "2026-11-17",
+          "quantity": 102.87967176669852,
+          "price": 735.990491086542,
+          "notional": 75718.46014639469,
+          "cost": 37.859230073197345,
+          "reason": "sma200_trend targets SPY",
+          "cash_after": 0.0,
+          "position_after": 206.1149528745282
+        },
+        {
+          "trade_id": "sma200_trend-02247",
+          "strategy": "sma200_trend",
+          "symbol": "SPY",
+          "side": "SELL",
+          "signal_date": "2026-11-19",
+          "fill_date": "2026-11-20",
+          "quantity": 206.1149528745282,
+          "price": 711.241117149902,
+          "notional": 146597.42934377884,
+          "cost": 73.29871467188943,
+          "reason": "sma200_trend flat",
+          "cash_after": 146524.13062910695,
+          "position_after": 0.0
+        },
+        {
+          "trade_id": "sma200_trend-02248",
+          "strategy": "sma200_trend",
+          "symbol": "SPY",
+          "side": "BUY",
+          "signal_date": "2026-11-30",
+          "fill_date": "2026-12-01",
+          "quantity": 199.76121758699577,
+          "price": 733.1298184180296,
+          "notional": 146450.90517651872,
+          "cost": 73.22545258825936,
+          "reason": "sma200_trend targets SPY",
+          "cash_after": -2.9103830456733704e-11,
+          "position_after": 199.76121758699577
+        },
+        {
+          "trade_id": "sma200_trend-02249",
+          "strategy": "sma200_trend",
+          "symbol": "SPY",
+          "side": "SELL",
+          "signal_date": "2026-12-04",
+          "fill_date": "2026-12-07",
+          "quantity": 199.76121758699577,
+          "price": 722.5043906149066,
+          "notional": 144328.35678118415,
+          "cost": 72.16417839059207,
+          "reason": "sma200_trend flat",
+          "cash_after": 144256.19260279354,
+          "position_after": 0.0
+        },
+        {
+          "trade_id": "sma200_trend-02250",
+          "strategy": "sma200_trend",
+          "symbol": "TLT",
+          "side": "BUY",
+          "signal_date": "2026-12-14",
+          "fill_date": "2026-12-15",
+          "quantity": 1763.1200100542922,
+          "price": 81.7778141761759,
+          "notional": 144184.10055251728,
+          "cost": 72.09205027625865,
+          "reason": "sma200_trend targets TLT",
+          "cash_after": 0.0,
+          "position_after": 1763.1200100542922
+        },
+        {
+          "trade_id": "sma200_trend-02251",
+          "strategy": "sma200_trend",
+          "symbol": "TLT",
+          "side": "SELL",
+          "signal_date": "2026-12-16",
+          "fill_date": "2026-12-17",
+          "quantity": 1763.1200100542922,
+          "price": 80.59262627263455,
+          "notional": 142094.47204410922,
+          "cost": 71.0472360220546,
+          "reason": "sma200_trend flat",
+          "cash_after": 142023.42480808718,
+          "position_after": 0.0
+        },
+        {
+          "trade_id": "sma200_trend-02252",
+          "strategy": "sma200_trend",
+          "symbol": "SPY",
+          "side": "BUY",
+          "signal_date": "2026-12-23",
+          "fill_date": "2026-12-24",
+          "quantity": 192.7078405755363,
+          "price": 736.6199951171875,
+          "notional": 141952.44858379528,
+          "cost": 70.97622429189764,
+          "reason": "sma200_trend targets SPY",
+          "cash_after": 0.0,
+          "position_after": 192.7078405755363
+        }
+      ],
+      "signals_today": [
+        {
+          "symbol": "SPY",
+          "date": "2026-12-29",
+          "target": 1.0,
+          "reason": "close 736.2700 > SMA200 733.6551"
+        },
+        {
+          "symbol": "QQQ",
+          "date": "2026-12-29",
+          "target": 0.0,
+          "reason": "close 674.7200 <= SMA200 687.4714"
+        },
+        {
+          "symbol": "IWM",
+          "date": "2026-12-29",
+          "target": 0.0,
+          "reason": "close 266.5800 <= SMA200 278.8309"
+        },
+        {
+          "symbol": "EFA",
+          "date": "2026-12-29",
+          "target": 0.0,
+          "reason": "close 99.9000 <= SMA200 101.9408"
+        },
+        {
+          "symbol": "TLT",
+          "date": "2026-12-29",
+          "target": 0.0,
+          "reason": "close 79.4500 <= SMA200 81.3539"
+        },
+        {
+          "symbol": "GLD",
+          "date": "2026-12-29",
+          "target": 0.0,
+          "reason": "close 324.2400 <= SMA200 389.2085"
+        },
+        {
+          "symbol": "BTC-USD",
+          "date": "2026-12-29",
+          "target": 0.0,
+          "reason": "close 48033.0781 <= SMA200 68172.0870"
+        }
+      ]
+    },
+    {
+      "strategy": "donchian_55_20",
+      "metrics": {
+        "cagr": 0.18493942550166298,
+        "sharpe": 1.0275734432948695,
+        "max_drawdown": -0.25082879736140895,
+        "total_return": 4.453293128501388,
+        "ending_equity": 109065.86257002776,
+        "trades": 1075.0
+      },
+      "cash": 109065.86257002776,
+      "ending_equity": 109065.86257002776,
+      "positions": [],
+      "trade_count": 1075,
+      "last_trades": [
+        {
+          "trade_id": "donchian_55_20-01066",
+          "strategy": "donchian_55_20",
+          "symbol": "QQQ",
+          "side": "BUY",
+          "signal_date": "2026-09-21",
+          "fill_date": "2026-09-22",
+          "quantity": 78.62494301798719,
+          "price": 739.6890845934937,
+          "notional": 58158.01212719055,
+          "cost": 29.079006063595276,
+          "reason": "donchian_55_20 targets QQQ, BTC-USD",
+          "cash_after": 0.0,
+          "position_after": 78.62494301798719
+        },
+        {
+          "trade_id": "donchian_55_20-01067",
+          "strategy": "donchian_55_20",
+          "symbol": "BTC-USD",
+          "side": "SELL",
+          "signal_date": "2026-10-06",
+          "fill_date": "2026-10-07",
+          "quantity": 0.21763005046537848,
+          "price": 85554.796875,
+          "notional": 18619.294761461453,
+          "cost": 9.309647380730727,
+          "reason": "donchian_55_20 targets SPY, QQQ, BTC-USD",
+          "cash_after": 18609.985114080722,
+          "position_after": 0.45457847517631783
+        },
+        {
+          "trade_id": "donchian_55_20-01068",
+          "strategy": "donchian_55_20",
+          "symbol": "QQQ",
+          "side": "SELL",
+          "signal_date": "2026-10-06",
+          "fill_date": "2026-10-07",
+          "quantity": 26.940465214204664,
+          "price": 752.4767736864092,
+          "notional": 20272.07434599566,
+          "cost": 10.136037172997831,
+          "reason": "donchian_55_20 targets SPY, QQQ, BTC-USD",
+          "cash_after": 38871.92342290339,
+          "position_after": 51.68447780378253
+        },
+        {
+          "trade_id": "donchian_55_20-01069",
+          "strategy": "donchian_55_20",
+          "symbol": "SPY",
+          "side": "BUY",
+          "signal_date": "2026-10-06",
+          "fill_date": "2026-10-07",
+          "quantity": 50.24577910624432,
+          "price": 773.2489746484559,
+          "notional": 38852.49717431623,
+          "cost": 19.426248587158117,
+          "reason": "donchian_55_20 targets SPY, QQQ, BTC-USD",
+          "cash_after": 0.0,
+          "position_after": 50.24577910624432
+        },
+        {
+          "trade_id": "donchian_55_20-01070",
+          "strategy": "donchian_55_20",
+          "symbol": "QQQ",
+          "side": "SELL",
+          "signal_date": "2026-10-16",
+          "fill_date": "2026-10-19",
+          "quantity": 51.68447780378253,
+          "price": 718.3563428655626,
+          "notional": 37127.872458041566,
+          "cost": 18.563936229020783,
+          "reason": "donchian_55_20 targets SPY, BTC-USD",
+          "cash_after": 37109.30852181254,
+          "position_after": 0.0
+        },
+        {
+          "trade_id": "donchian_55_20-01071",
+          "strategy": "donchian_55_20",
+          "symbol": "BTC-USD",
+          "side": "BUY",
+          "signal_date": "2026-10-16",
+          "fill_date": "2026-10-19",
+          "quantity": 0.23318569893598234,
+          "price": 82017.6015625,
+          "notional": 19125.33174540448,
+          "cost": 9.56266587270224,
+          "reason": "donchian_55_20 targets SPY, BTC-USD",
+          "cash_after": 17974.41411053536,
+          "position_after": 0.6877641741123002
+        },
+        {
+          "trade_id": "donchian_55_20-01072",
+          "strategy": "donchian_55_20",
+          "symbol": "SPY",
+          "side": "BUY",
+          "signal_date": "2026-10-16",
+          "fill_date": "2026-10-19",
+          "quantity": 23.492309746852662,
+          "price": 764.7366984527703,
+          "notional": 17965.43139483794,
+          "cost": 8.98271569741897,
+          "reason": "donchian_55_20 targets SPY, BTC-USD",
+          "cash_after": 0.0,
+          "position_after": 73.73808885309698
+        },
+        {
+          "trade_id": "donchian_55_20-01073",
+          "strategy": "donchian_55_20",
+          "symbol": "BTC-USD",
+          "side": "SELL",
+          "signal_date": "2026-10-29",
+          "fill_date": "2026-10-30",
+          "quantity": 0.6877641741123002,
+          "price": 77775.109375,
+          "notional": 53490.93386579069,
+          "cost": 26.745466932895347,
+          "reason": "donchian_55_20 targets SPY",
+          "cash_after": 53464.1883988578,
+          "position_after": 0.0
+        },
+        {
+          "trade_id": "donchian_55_20-01074",
+          "strategy": "donchian_55_20",
+          "symbol": "SPY",
+          "side": "BUY",
+          "signal_date": "2026-10-29",
+          "fill_date": "2026-10-30",
+          "quantity": 70.41384306351284,
+          "price": 758.9057398248456,
+          "notional": 53437.46966402578,
+          "cost": 26.718734832012892,
+          "reason": "donchian_55_20 targets SPY",
+          "cash_after": 0.0,
+          "position_after": 144.15193191660984
+        },
+        {
+          "trade_id": "donchian_55_20-01075",
+          "strategy": "donchian_55_20",
+          "symbol": "SPY",
+          "side": "SELL",
+          "signal_date": "2026-10-30",
+          "fill_date": "2026-11-02",
+          "quantity": 144.15193191660984,
+          "price": 756.9820350693831,
+          "notional": 109120.42278141847,
+          "cost": 54.560211390709235,
+          "reason": "donchian_55_20 flat",
+          "cash_after": 109065.86257002776,
+          "position_after": 0.0
+        }
+      ],
+      "signals_today": [
+        {
+          "symbol": "SPY",
+          "date": "2026-12-29",
+          "target": 0.0,
+          "reason": "flat: no 55-day breakout"
+        },
+        {
+          "symbol": "QQQ",
+          "date": "2026-12-29",
+          "target": 0.0,
+          "reason": "flat: no 55-day breakout"
+        },
+        {
+          "symbol": "IWM",
+          "date": "2026-12-29",
+          "target": 0.0,
+          "reason": "flat: no 55-day breakout"
+        },
+        {
+          "symbol": "EFA",
+          "date": "2026-12-29",
+          "target": 0.0,
+          "reason": "flat: no 55-day breakout"
+        },
+        {
+          "symbol": "TLT",
+          "date": "2026-12-29",
+          "target": 0.0,
+          "reason": "flat: no 55-day breakout"
+        },
+        {
+          "symbol": "GLD",
+          "date": "2026-12-29",
+          "target": 0.0,
+          "reason": "flat: no 55-day breakout"
+        },
+        {
+          "symbol": "BTC-USD",
+          "date": "2026-12-29",
+          "target": 0.0,
+          "reason": "flat: no 55-day breakout"
+        }
+      ]
+    },
+    {
+      "strategy": "high_52w_ma200",
+      "metrics": {
+        "cagr": 0.10572307068342113,
+        "sharpe": 0.7254565486511423,
+        "max_drawdown": -0.33719727085218243,
+        "total_return": 1.7307658661023306,
+        "ending_equity": 54615.31732204661,
+        "trades": 338.0
+      },
+      "cash": 54615.31732204661,
+      "ending_equity": 54615.31732204661,
+      "positions": [],
+      "trade_count": 338,
+      "last_trades": [
+        {
+          "trade_id": "high_52w_ma200-00329",
+          "strategy": "high_52w_ma200",
+          "symbol": "IWM",
+          "side": "SELL",
+          "signal_date": "2026-10-14",
+          "fill_date": "2026-10-15",
+          "quantity": 51.739809334635495,
+          "price": 270.32359210663975,
+          "notional": 13986.491114251317,
+          "cost": 6.993245557125658,
+          "reason": "high_52w_ma200 targets SPY, QQQ, EFA",
+          "cash_after": 13979.497868694192,
+          "position_after": 0.0
+        },
+        {
+          "trade_id": "high_52w_ma200-00330",
+          "strategy": "high_52w_ma200",
+          "symbol": "EFA",
+          "side": "BUY",
+          "signal_date": "2026-10-14",
+          "fill_date": "2026-10-15",
+          "quantity": 46.1031561608678,
+          "price": 102.37522947049075,
+          "notional": 4719.82119128271,
+          "cost": 2.359910595641355,
+          "reason": "high_52w_ma200 targets SPY, QQQ, EFA",
+          "cash_after": 9257.316766815842,
+          "position_after": 190.99800231170548
+        },
+        {
+          "trade_id": "high_52w_ma200-00331",
+          "strategy": "high_52w_ma200",
+          "symbol": "QQQ",
+          "side": "BUY",
+          "signal_date": "2026-10-14",
+          "fill_date": "2026-10-15",
+          "quantity": 6.785963590909862,
+          "price": 717.2982011567545,
+          "notional": 4867.559476874874,
+          "cost": 2.4337797384374373,
+          "reason": "high_52w_ma200 targets SPY, QQQ, EFA",
+          "cash_after": 4387.32351020253,
+          "position_after": 27.25988198985189
+        },
+        {
+          "trade_id": "high_52w_ma200-00332",
+          "strategy": "high_52w_ma200",
+          "symbol": "SPY",
+          "side": "BUY",
+          "signal_date": "2026-10-14",
+          "fill_date": "2026-10-15",
+          "quantity": 5.7415046615443535,
+          "price": 763.759885818964,
+          "notional": 4385.130944730165,
+          "cost": 2.1925654723650823,
+          "reason": "high_52w_ma200 targets SPY, QQQ, EFA",
+          "cash_after": 0.0,
+          "position_after": 25.592438699893805
+        },
+        {
+          "trade_id": "high_52w_ma200-00333",
+          "strategy": "high_52w_ma200",
+          "symbol": "QQQ",
+          "side": "SELL",
+          "signal_date": "2026-11-05",
+          "fill_date": "2026-11-06",
+          "quantity": 27.25988198985189,
+          "price": 657.2030504431921,
+          "notional": 17915.277598452096,
+          "cost": 8.957638799226048,
+          "reason": "high_52w_ma200 targets SPY, EFA",
+          "cash_after": 17906.31995965287,
+          "position_after": 0.0
+        },
+        {
+          "trade_id": "high_52w_ma200-00334",
+          "strategy": "high_52w_ma200",
+          "symbol": "EFA",
+          "side": "BUY",
+          "signal_date": "2026-11-05",
+          "fill_date": "2026-11-06",
+          "quantity": 86.52614134936647,
+          "price": 100.67577008699654,
+          "notional": 8711.085913003782,
+          "cost": 4.355542956501892,
+          "reason": "high_52w_ma200 targets SPY, EFA",
+          "cash_after": 9190.878503692584,
+          "position_after": 277.52414366107195
+        },
+        {
+          "trade_id": "high_52w_ma200-00335",
+          "strategy": "high_52w_ma200",
+          "symbol": "SPY",
+          "side": "BUY",
+          "signal_date": "2026-11-05",
+          "fill_date": "2026-11-06",
+          "quantity": 12.542167044099896,
+          "price": 732.4320692518207,
+          "notional": 9186.285361012078,
+          "cost": 4.593142680506039,
+          "reason": "high_52w_ma200 targets SPY, EFA",
+          "cash_after": 0.0,
+          "position_after": 38.1346057439937
+        },
+        {
+          "trade_id": "high_52w_ma200-00336",
+          "strategy": "high_52w_ma200",
+          "symbol": "EFA",
+          "side": "SELL",
+          "signal_date": "2026-11-06",
+          "fill_date": "2026-11-09",
+          "quantity": 277.52414366107195,
+          "price": 103.21004902244806,
+          "notional": 28643.280472172155,
+          "cost": 14.321640236086077,
+          "reason": "high_52w_ma200 targets SPY",
+          "cash_after": 28628.95883193607,
+          "position_after": 0.0
+        },
+        {
+          "trade_id": "high_52w_ma200-00337",
+          "strategy": "high_52w_ma200",
+          "symbol": "SPY",
+          "side": "BUY",
+          "signal_date": "2026-11-06",
+          "fill_date": "2026-11-09",
+          "quantity": 38.69255922691271,
+          "price": 739.5388694341001,
+          "notional": 28614.65150618298,
+          "cost": 14.30732575309149,
+          "reason": "high_52w_ma200 targets SPY",
+          "cash_after": -3.637978807091713e-12,
+          "position_after": 76.82716497090641
+        },
+        {
+          "trade_id": "high_52w_ma200-00338",
+          "strategy": "high_52w_ma200",
+          "symbol": "SPY",
+          "side": "SELL",
+          "signal_date": "2026-11-19",
+          "fill_date": "2026-11-20",
+          "quantity": 76.82716497090641,
+          "price": 711.241117149902,
+          "notional": 54642.638641367295,
+          "cost": 27.32131932068365,
+          "reason": "high_52w_ma200 flat",
+          "cash_after": 54615.31732204661,
+          "position_after": 0.0
+        }
+      ],
+      "signals_today": [
+        {
+          "symbol": "SPY",
+          "date": "2026-12-29",
+          "target": 0.0,
+          "reason": "flat: not at 52-week high or below SMA200"
+        },
+        {
+          "symbol": "QQQ",
+          "date": "2026-12-29",
+          "target": 0.0,
+          "reason": "flat: not at 52-week high or below SMA200"
+        },
+        {
+          "symbol": "IWM",
+          "date": "2026-12-29",
+          "target": 0.0,
+          "reason": "flat: not at 52-week high or below SMA200"
+        },
+        {
+          "symbol": "EFA",
+          "date": "2026-12-29",
+          "target": 0.0,
+          "reason": "flat: not at 52-week high or below SMA200"
+        },
+        {
+          "symbol": "TLT",
+          "date": "2026-12-29",
+          "target": 0.0,
+          "reason": "flat: not at 52-week high or below SMA200"
+        },
+        {
+          "symbol": "GLD",
+          "date": "2026-12-29",
+          "target": 0.0,
+          "reason": "flat: not at 52-week high or below SMA200"
+        },
+        {
+          "symbol": "BTC-USD",
+          "date": "2026-12-29",
+          "target": 0.0,
+          "reason": "flat: not at 52-week high or below SMA200"
+        }
+      ]
+    },
+    {
+      "strategy": "tsmom_12m",
+      "metrics": {
+        "cagr": 0.056696581099648036,
+        "sharpe": 0.3861493638423425,
+        "max_drawdown": -0.5731942279669755,
+        "total_return": 0.7354202640866574,
+        "ending_equity": 34708.40528173315,
+        "trades": 255.0
+      },
+      "cash": -2.2737367544323206e-13,
+      "ending_equity": 34708.40528173315,
+      "positions": [
+        {
+          "symbol": "EFA",
+          "quantity": 87.16311333026599,
+          "avg_price": 83.7406947883246,
+          "market_price": 99.9000015258789
+        },
+        {
+          "symbol": "IWM",
+          "quantity": 32.02201509220234,
+          "avg_price": 236.95788656759822,
+          "market_price": 266.5799865722656
+        },
+        {
+          "symbol": "QQQ",
+          "quantity": 12.94069597737093,
+          "avg_price": 534.3929574188385,
+          "market_price": 674.719970703125
+        },
+        {
+          "symbol": "SPY",
+          "quantity": 11.861186156368554,
+          "avg_price": 593.1318062287917,
+          "market_price": 736.27001953125
+        }
+      ],
+      "trade_count": 255,
+      "last_trades": [
+        {
+          "trade_id": "tsmom_12m-00246",
+          "strategy": "tsmom_12m",
+          "symbol": "EFA",
+          "side": "BUY",
+          "signal_date": "2026-07-31",
+          "fill_date": "2026-08-03",
+          "quantity": 8.189232768912682,
+          "price": 105.0685295509997,
+          "notional": 860.4306451805172,
+          "cost": 0.43021532259025863,
+          "reason": "tsmom_12m targets SPY, QQQ, IWM, EFA, GLD",
+          "cash_after": 5177.573783945851,
+          "position_after": 69.1034280283414
+        },
+        {
+          "trade_id": "tsmom_12m-00247",
+          "strategy": "tsmom_12m",
+          "symbol": "GLD",
+          "side": "BUY",
+          "signal_date": "2026-07-31",
+          "fill_date": "2026-08-03",
+          "quantity": 4.497246749677828,
+          "price": 370.1000061035156,
+          "notional": 1664.4310495047798,
+          "cost": 0.8322155247523899,
+          "reason": "tsmom_12m targets SPY, QQQ, IWM, EFA, GLD",
+          "cash_after": 3512.3105189163184,
+          "position_after": 19.617928803385123
+        },
+        {
+          "trade_id": "tsmom_12m-00248",
+          "strategy": "tsmom_12m",
+          "symbol": "IWM",
+          "side": "BUY",
+          "signal_date": "2026-07-31",
+          "fill_date": "2026-08-03",
+          "quantity": 3.268215153950919,
+          "price": 290.9569003599351,
+          "notional": 950.9097509029276,
+          "cost": 0.4754548754514638,
+          "reason": "tsmom_12m targets SPY, QQQ, IWM, EFA, GLD",
+          "cash_after": 2560.925313137939,
+          "position_after": 24.954196174379362
+        },
+        {
+          "trade_id": "tsmom_12m-00249",
+          "strategy": "tsmom_12m",
+          "symbol": "QQQ",
+          "side": "BUY",
+          "signal_date": "2026-07-31",
+          "fill_date": "2026-08-03",
+          "quantity": 2.1368457518528814,
+          "price": 686.3857008646511,
+          "notional": 1466.7003690251922,
+          "cost": 0.7333501845125961,
+          "reason": "tsmom_12m targets SPY, QQQ, IWM, EFA, GLD",
+          "cash_after": 1093.4915939282344,
+          "position_after": 10.578011110553266
+        },
+        {
+          "trade_id": "tsmom_12m-00250",
+          "strategy": "tsmom_12m",
+          "symbol": "SPY",
+          "side": "BUY",
+          "signal_date": "2026-07-31",
+          "fill_date": "2026-08-03",
+          "quantity": 1.4667368828416056,
+          "price": 745.1541814712645,
+          "notional": 1092.9451213675507,
+          "cost": 0.5464725606837754,
+          "reason": "tsmom_12m targets SPY, QQQ, IWM, EFA, GLD",
+          "cash_after": 0.0,
+          "position_after": 9.739699570729783
+        },
+        {
+          "trade_id": "tsmom_12m-00251",
+          "strategy": "tsmom_12m",
+          "symbol": "GLD",
+          "side": "SELL",
+          "signal_date": "2026-10-30",
+          "fill_date": "2026-11-02",
+          "quantity": 19.617928803385123,
+          "price": 361.739990234375,
+          "notional": 7096.589373755199,
+          "cost": 3.5482946868775995,
+          "reason": "tsmom_12m targets SPY, QQQ, IWM, EFA",
+          "cash_after": 7093.041079068321,
+          "position_after": 0.0
+        },
+        {
+          "trade_id": "tsmom_12m-00252",
+          "strategy": "tsmom_12m",
+          "symbol": "EFA",
+          "side": "BUY",
+          "signal_date": "2026-10-30",
+          "fill_date": "2026-11-02",
+          "quantity": 18.05968530192459,
+          "price": 103.05104120266863,
+          "notional": 1861.0693741558598,
+          "cost": 0.93053468707793,
+          "reason": "tsmom_12m targets SPY, QQQ, IWM, EFA",
+          "cash_after": 5231.041170225383,
+          "position_after": 87.16311333026599
+        },
+        {
+          "trade_id": "tsmom_12m-00253",
+          "strategy": "tsmom_12m",
+          "symbol": "IWM",
+          "side": "BUY",
+          "signal_date": "2026-10-30",
+          "fill_date": "2026-11-02",
+          "quantity": 7.067818917822976,
+          "price": 280.50232183349937,
+          "notional": 1982.5396167480756,
+          "cost": 0.9912698083740378,
+          "reason": "tsmom_12m targets SPY, QQQ, IWM, EFA",
+          "cash_after": 3247.510283668934,
+          "position_after": 32.02201509220234
+        },
+        {
+          "trade_id": "tsmom_12m-00254",
+          "strategy": "tsmom_12m",
+          "symbol": "QQQ",
+          "side": "BUY",
+          "signal_date": "2026-10-30",
+          "fill_date": "2026-11-02",
+          "quantity": 2.3626848668176645,
+          "price": 694.1086939108336,
+          "notional": 1639.960107029701,
+          "cost": 0.8199800535148505,
+          "reason": "tsmom_12m targets SPY, QQQ, IWM, EFA",
+          "cash_after": 1606.730196585718,
+          "position_after": 12.94069597737093
+        },
+        {
+          "trade_id": "tsmom_12m-00255",
+          "strategy": "tsmom_12m",
+          "symbol": "SPY",
+          "side": "BUY",
+          "signal_date": "2026-10-30",
+          "fill_date": "2026-11-02",
+          "quantity": 2.1214865856387704,
+          "price": 756.9820350693831,
+          "notional": 1605.9272329692335,
+          "cost": 0.8029636164846168,
+          "reason": "tsmom_12m targets SPY, QQQ, IWM, EFA",
+          "cash_after": -2.2737367544323206e-13,
+          "position_after": 11.861186156368554
+        }
+      ],
+      "signals_today": [
+        {
+          "symbol": "SPY",
+          "date": "2026-12-29",
+          "target": 1.0,
+          "reason": "hold monthly TSMOM: 12-month return 9.00% > 0"
+        },
+        {
+          "symbol": "QQQ",
+          "date": "2026-12-29",
+          "target": 1.0,
+          "reason": "hold monthly TSMOM: 12-month return 7.65% > 0"
+        },
+        {
+          "symbol": "IWM",
+          "date": "2026-12-29",
+          "target": 1.0,
+          "reason": "hold monthly TSMOM: 12-month return 11.76% > 0"
+        },
+        {
+          "symbol": "EFA",
+          "date": "2026-12-29",
+          "target": 1.0,
+          "reason": "hold monthly TSMOM: 12-month return 9.48% > 0"
+        },
+        {
+          "symbol": "TLT",
+          "date": "2026-12-29",
+          "target": 0.0,
+          "reason": "hold monthly TSMOM: 12-month return -5.85% <= 0"
+        },
+        {
+          "symbol": "GLD",
+          "date": "2026-12-29",
+          "target": 0.0,
+          "reason": "hold monthly TSMOM: 12-month return -13.30% <= 0"
+        },
+        {
+          "symbol": "BTC-USD",
+          "date": "2026-12-29",
+          "target": 0.0,
+          "reason": "hold monthly TSMOM: 12-month return -34.14% <= 0"
+        }
+      ]
+    },
+    {
+      "strategy": "dual_momentum_gem",
+      "metrics": {
+        "cagr": 0.03297916261751044,
+        "sharpe": 0.28055313192246367,
+        "max_drawdown": -0.3946695142413502,
+        "total_return": 0.38311324032996597,
+        "ending_equity": 27662.26480659932,
+        "trades": 45.0
+      },
+      "cash": 0.0,
+      "ending_equity": 27662.26480659932,
+      "positions": [
+        {
+          "symbol": "EFA",
+          "quantity": 276.8995433842257,
+          "avg_price": 103.05104120266863,
+          "market_price": 99.9000015258789
+        }
+      ],
+      "trade_count": 45,
+      "last_trades": [
+        {
+          "trade_id": "dual_momentum_gem-00036",
+          "strategy": "dual_momentum_gem",
+          "symbol": "SPY",
+          "side": "SELL",
+          "signal_date": "2025-10-31",
+          "fill_date": "2025-11-03",
+          "quantity": 38.047922610814666,
+          "price": 676.1470838615854,
+          "notional": 25725.991920293618,
+          "cost": 12.86299596014681,
+          "reason": "dual momentum month-end rebalance",
+          "cash_after": 25713.12892433347,
+          "position_after": 0.0
+        },
+        {
+          "trade_id": "dual_momentum_gem-00037",
+          "strategy": "dual_momentum_gem",
+          "symbol": "EFA",
+          "side": "BUY",
+          "signal_date": "2025-10-31",
+          "fill_date": "2025-11-03",
+          "quantity": 282.8347073575166,
+          "price": 90.86677878063465,
+          "notional": 25700.278784941,
+          "cost": 12.850139392470501,
+          "reason": "dual momentum month-end rebalance",
+          "cash_after": -3.637978807091713e-12,
+          "position_after": 282.8347073575166
+        },
+        {
+          "trade_id": "dual_momentum_gem-00038",
+          "strategy": "dual_momentum_gem",
+          "symbol": "EFA",
+          "side": "SELL",
+          "signal_date": "2026-04-30",
+          "fill_date": "2026-05-01",
+          "quantity": 282.8347073575166,
+          "price": 100.07601908625075,
+          "notional": 28304.971571764978,
+          "cost": 14.152485785882488,
+          "reason": "dual momentum month-end rebalance",
+          "cash_after": 28290.819085979092,
+          "position_after": 0.0
+        },
+        {
+          "trade_id": "dual_momentum_gem-00039",
+          "strategy": "dual_momentum_gem",
+          "symbol": "SPY",
+          "side": "BUY",
+          "signal_date": "2026-04-30",
+          "fill_date": "2026-05-01",
+          "quantity": 39.532178490717506,
+          "price": 715.2826336713495,
+          "notional": 28276.68074560629,
+          "cost": 14.138340372803144,
+          "reason": "dual momentum month-end rebalance",
+          "cash_after": 0.0,
+          "position_after": 39.532178490717506
+        },
+        {
+          "trade_id": "dual_momentum_gem-00040",
+          "strategy": "dual_momentum_gem",
+          "symbol": "SPY",
+          "side": "SELL",
+          "signal_date": "2026-07-31",
+          "fill_date": "2026-08-03",
+          "quantity": 39.532178490717506,
+          "price": 745.1541814712645,
+          "notional": 29457.56810502653,
+          "cost": 14.728784052513266,
+          "reason": "dual momentum month-end rebalance",
+          "cash_after": 29442.839320974017,
+          "position_after": 0.0
+        },
+        {
+          "trade_id": "dual_momentum_gem-00041",
+          "strategy": "dual_momentum_gem",
+          "symbol": "EFA",
+          "side": "BUY",
+          "signal_date": "2026-07-31",
+          "fill_date": "2026-08-03",
+          "quantity": 280.0850586193899,
+          "price": 105.0685295509997,
+          "notional": 29428.125258344848,
+          "cost": 14.714062629172425,
+          "reason": "dual momentum month-end rebalance",
+          "cash_after": -3.637978807091713e-12,
+          "position_after": 280.0850586193899
+        },
+        {
+          "trade_id": "dual_momentum_gem-00042",
+          "strategy": "dual_momentum_gem",
+          "symbol": "EFA",
+          "side": "SELL",
+          "signal_date": "2026-09-30",
+          "fill_date": "2026-10-01",
+          "quantity": 280.0850586193899,
+          "price": 102.74294810378495,
+          "notional": 28776.76464237754,
+          "cost": 14.38838232118877,
+          "reason": "dual momentum month-end rebalance",
+          "cash_after": 28762.37626005635,
+          "position_after": 0.0
+        },
+        {
+          "trade_id": "dual_momentum_gem-00043",
+          "strategy": "dual_momentum_gem",
+          "symbol": "SPY",
+          "side": "BUY",
+          "signal_date": "2026-09-30",
+          "fill_date": "2026-10-01",
+          "quantity": 37.73317462210924,
+          "price": 761.876055933083,
+          "notional": 28748.002258926885,
+          "cost": 14.374001129463442,
+          "reason": "dual momentum month-end rebalance",
+          "cash_after": 0.0,
+          "position_after": 37.73317462210924
+        },
+        {
+          "trade_id": "dual_momentum_gem-00044",
+          "strategy": "dual_momentum_gem",
+          "symbol": "SPY",
+          "side": "SELL",
+          "signal_date": "2026-10-30",
+          "fill_date": "2026-11-02",
+          "quantity": 37.73317462210924,
+          "price": 756.9820350693831,
+          "notional": 28563.33531507265,
+          "cost": 14.281667657536326,
+          "reason": "dual momentum month-end rebalance",
+          "cash_after": 28549.053647415116,
+          "position_after": 0.0
+        },
+        {
+          "trade_id": "dual_momentum_gem-00045",
+          "strategy": "dual_momentum_gem",
+          "symbol": "EFA",
+          "side": "BUY",
+          "signal_date": "2026-10-30",
+          "fill_date": "2026-11-02",
+          "quantity": 276.8995433842257,
+          "price": 103.05104120266863,
+          "notional": 28534.78625428797,
+          "cost": 14.267393127143986,
+          "reason": "dual momentum month-end rebalance",
+          "cash_after": 0.0,
+          "position_after": 276.8995433842257
+        }
+      ],
+      "signals_today": [
+        {
+          "symbol": "SPY",
+          "date": "2026-12-29",
+          "target": 0.0,
+          "reason": "completed month-end target EFA; book currently holds EFA"
+        },
+        {
+          "symbol": "EFA",
+          "date": "2026-12-29",
+          "target": 1.0,
+          "reason": "completed month-end target EFA; book currently holds EFA"
+        },
+        {
+          "symbol": "SHY",
+          "date": "2026-12-29",
+          "target": 0.0,
+          "reason": "completed month-end target EFA; book currently holds EFA"
+        }
+      ]
+    }
+  ],
+  "benchmark": {
+    "strategy": "buy_hold_SPY",
+    "metrics": {
+      "cagr": 0.1436165011478059,
+      "sharpe": 0.8329358358318011,
+      "max_drawdown": -0.3371726155287853,
+      "total_return": 2.8244130079819,
+      "ending_equity": 76488.260159638,
+      "trades": 1.0
+    },
+    "ending_equity": 76488.260159638
+  }
+}
