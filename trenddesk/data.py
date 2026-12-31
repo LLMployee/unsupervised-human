@@ -4,7 +4,8 @@ import json
 import time
 import urllib.error
 import urllib.request
-from datetime import date, datetime, timezone
+from collections.abc import Callable
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -25,10 +26,25 @@ def _cache_path(symbol: str) -> Path:
     return CACHE_DIR / f"{safe}.json"
 
 
-def fetch_yahoo_chart(symbol: str, range_: str = YAHOO_RANGE, timeout: int = 30) -> dict:
+HourlyLoader = Callable[[str, date], list[Bar]]
+
+
+def fetch_yahoo_chart(
+    symbol: str,
+    range_: str = YAHOO_RANGE,
+    timeout: int = 30,
+    interval: str = "1d",
+    period1: int | None = None,
+    period2: int | None = None,
+) -> dict:
+    query = f"interval={interval}&events=div%2Csplit"
+    if period1 is not None and period2 is not None:
+        query = f"period1={period1}&period2={period2}&{query}"
+    else:
+        query = f"range={range_}&{query}"
     url = (
         "https://query1.finance.yahoo.com/v8/finance/chart/"
-        f"{urllib.request.quote(symbol)}?range={range_}&interval=1d&events=div%2Csplit"
+        f"{urllib.request.quote(symbol)}?{query}"
     )
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     try:
@@ -103,6 +119,171 @@ def parse_bars(result: dict) -> list[Bar]:
     return [deduped[d] for d in sorted(deduped)]
 
 
+def _is_crypto_chart(result: dict) -> bool:
+    meta = result.get("meta") or {}
+    instrument = str(meta.get("instrumentType") or "").upper()
+    tz = exchange_tz(result)
+    return instrument == "CRYPTOCURRENCY" or tz is timezone.utc
+
+
+def _raw_session_values(result: dict) -> list[tuple[date, list[float | None]]]:
+    timestamps = result.get("timestamp") or []
+    indicators = result.get("indicators") or {}
+    quote = (indicators.get("quote") or [{}])[0]
+    adj_block = (indicators.get("adjclose") or [{}])[0]
+    opens = quote.get("open") or []
+    highs = quote.get("high") or []
+    lows = quote.get("low") or []
+    closes = quote.get("close") or []
+    adj = adj_block.get("adjclose") or closes
+    tz = exchange_tz(result)
+    rows: list[tuple[date, list[float | None]]] = []
+    for i, ts in enumerate(timestamps):
+        session = datetime.fromtimestamp(ts, tz=timezone.utc).astimezone(tz).date()
+        values = [
+            opens[i] if i < len(opens) else None,
+            highs[i] if i < len(highs) else None,
+            lows[i] if i < len(lows) else None,
+            closes[i] if i < len(closes) else None,
+            adj[i] if i < len(adj) else None,
+        ]
+        rows.append((session, values))
+    return rows
+
+
+def parse_hourly_bars(result: dict) -> list[tuple[datetime, Bar]]:
+    timestamps = result.get("timestamp") or []
+    indicators = result.get("indicators") or {}
+    quote = (indicators.get("quote") or [{}])[0]
+    adj_block = (indicators.get("adjclose") or [{}])[0]
+    opens = quote.get("open") or []
+    highs = quote.get("high") or []
+    lows = quote.get("low") or []
+    closes = quote.get("close") or []
+    volumes = quote.get("volume") or []
+    adj = adj_block.get("adjclose") or closes
+    tz = exchange_tz(result)
+    rows: list[tuple[datetime, Bar]] = []
+    for i, ts in enumerate(timestamps):
+        values = [
+            opens[i] if i < len(opens) else None,
+            highs[i] if i < len(highs) else None,
+            lows[i] if i < len(lows) else None,
+            closes[i] if i < len(closes) else None,
+            adj[i] if i < len(adj) else None,
+        ]
+        if any(v is None for v in values):
+            continue
+        volume = volumes[i] if i < len(volumes) and volumes[i] is not None else 0.0
+        stamp = datetime.fromtimestamp(ts, tz=timezone.utc).astimezone(tz)
+        rows.append(
+            (
+                stamp,
+                stabilize_bar(
+                    Bar(
+                        date=stamp.date(),
+                        open=float(values[0]),
+                        high=float(values[1]),
+                        low=float(values[2]),
+                        close=float(values[3]),
+                        volume=float(volume),
+                        adj_close=float(values[4]),
+                    )
+                ),
+            )
+        )
+    rows.sort(key=lambda item: item[0])
+    return rows
+
+
+def fetch_hourly_bars(symbol: str, day: date) -> list[Bar]:
+    start = datetime(day.year, day.month, day.day, tzinfo=timezone.utc)
+    end = start + timedelta(days=1)
+    result = fetch_yahoo_chart(
+        symbol,
+        interval="1h",
+        period1=int(start.timestamp()),
+        period2=int(end.timestamp()),
+    )
+    return [bar for stamp, bar in parse_hourly_bars(result) if stamp.astimezone(timezone.utc).date() == day]
+
+
+def _hourly_range(hourly: list[Bar]) -> tuple[float, float, float] | None:
+    if not hourly:
+        return None
+    high = max(bar.high for bar in hourly)
+    low = min(bar.low for bar in hourly)
+    volume = sum(bar.volume for bar in hourly)
+    return high, low, volume
+
+
+def repair_missing_crypto_bars(
+    bars: list[Bar],
+    result: dict,
+    symbol: str = "BTC-USD",
+    now: datetime | None = None,
+    hourly_loader: HourlyLoader | None = None,
+) -> list[Bar]:
+    """Rebuild a completed crypto daily bar when Yahoo prints a null session.
+
+    Yahoo BTC daily opens match the previous close, and a completed close matches
+    the next session open. Hourly bars fill the high/low range when available.
+    Incomplete current-session bars stay unrepaired so they can still be dropped.
+    """
+    if not bars or not _is_crypto_chart(result):
+        return bars
+    now = now or datetime.now(timezone.utc)
+    utc_today = now.astimezone(timezone.utc).date()
+    by_date = {bar.date: bar for bar in bars}
+    raw_rows = _raw_session_values(result)
+    raw_by_date = {session: values for session, values in raw_rows}
+    missing = [
+        session
+        for session, values in raw_rows
+        if session < utc_today and session not in by_date and any(v is None for v in values)
+    ]
+    if not missing:
+        return bars
+
+    loader = hourly_loader or fetch_hourly_bars
+    repaired = dict(by_date)
+    for session in missing:
+        prev_days = [day for day in repaired if day < session]
+        next_days = [day for day in raw_by_date if day > session]
+        prev_bar = repaired[max(prev_days)] if prev_days else None
+        next_values = raw_by_date[min(next_days)] if next_days else None
+        next_open = None if next_values is None else next_values[0]
+        hourly: list[Bar] = []
+        try:
+            hourly = loader(symbol, session)
+        except DataError:
+            hourly = []
+        hourly_stats = _hourly_range(hourly)
+        open_px = prev_bar.close if prev_bar is not None else (hourly[0].open if hourly else None)
+        close_px = float(next_open) if next_open is not None else (hourly[-1].close if hourly else None)
+        if open_px is None or close_px is None:
+            continue
+        high_px = max(open_px, close_px)
+        low_px = min(open_px, close_px)
+        volume = 0.0
+        if hourly_stats is not None:
+            high_px = max(high_px, hourly_stats[0])
+            low_px = min(low_px, hourly_stats[1])
+            volume = hourly_stats[2]
+        repaired[session] = stabilize_bar(
+            Bar(
+                date=session,
+                open=float(open_px),
+                high=float(high_px),
+                low=float(low_px),
+                close=float(close_px),
+                volume=float(volume),
+                adj_close=float(close_px),
+            )
+        )
+    return [repaired[day] for day in sorted(repaired)]
+
+
 def drop_incomplete_bars(bars: list[Bar], result: dict, now: datetime | None = None) -> list[Bar]:
     """Keep only completed daily bars.
 
@@ -148,7 +329,8 @@ def load_symbol(symbol: str, max_age_hours: float = CACHE_MAX_AGE_HOURS, use_cac
                 for row in raw
             ]
     result = fetch_yahoo_chart(symbol)
-    bars = drop_incomplete_bars(parse_bars(result), result)
+    bars = repair_missing_crypto_bars(parse_bars(result), result, symbol=symbol)
+    bars = drop_incomplete_bars(bars, result)
     if not bars:
         raise DataError(f"No usable bars for {symbol}")
     path.write_text(

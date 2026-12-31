@@ -2,8 +2,10 @@ import unittest
 from datetime import date, timedelta
 
 from tests.helpers import make_bars, trend_up
+from tests.test_windows import make_daily_bars
 from trenddesk.config import ALL_SYMBOLS
 from trenddesk.health import check_live_trading_disabled, check_market_data
+from trenddesk.models import Bar
 
 
 class HealthTests(unittest.TestCase):
@@ -29,6 +31,31 @@ class HealthTests(unittest.TestCase):
         market = {symbol: bars for symbol in ALL_SYMBOLS}
         issues = check_market_data(market, today=date(2026, 12, 27))
         self.assertTrue(any(i.code == "STALE_DATA" for i in issues))
+
+    def test_missing_crypto_session_warns(self) -> None:
+        today = date(2026, 12, 31)
+        market = {}
+        for i, symbol in enumerate(ALL_SYMBOLS):
+            if symbol == "BTC-USD":
+                bars = make_daily_bars(trend_up(300), start=today - timedelta(days=301))
+                market[symbol] = bars[:-1]
+            else:
+                market[symbol] = make_bars(trend_up(300), start=today - timedelta(days=450))
+        issues = check_market_data(market, today=today)
+        self.assertTrue(any(i.code == "MISSING_CRYPTO_SESSION" for i in issues))
+        gapped = list(market["BTC-USD"])
+        gapped[-1] = Bar(
+            date=gapped[-1].date + timedelta(days=2),
+            open=gapped[-1].open,
+            high=gapped[-1].high,
+            low=gapped[-1].low,
+            close=gapped[-1].close,
+            volume=gapped[-1].volume,
+            adj_close=gapped[-1].adj_close,
+        )
+        market["BTC-USD"] = gapped
+        issues = check_market_data(market, today=today)
+        self.assertTrue(any(i.code == "CRYPTO_GAP" for i in issues))
 
 
 if __name__ == "__main__":

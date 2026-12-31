@@ -121,6 +121,7 @@ def render_markdown(
         "- A BTC buy can wait for the next US session when cash is still locked in ETF positions.",
         "- Incomplete current-session bars are dropped before any signal is computed.",
         "- BTC-USD daily bars are dated in UTC. Twelve-month and 52-week BTC windows use calendar days.",
+        "- If Yahoo prints a completed BTC-USD session with null prices, the desk rebuilds that bar from neighboring daily anchors and hourly high/low.",
         "- Prices used for signals and fills are rounded to cents so Yahoo adjusted-price jitter cannot rewrite history.",
         "- If Yahoo moves an adjusted close by 1 cent versus the previous report, the desk keeps the previous cent.",
         "- History fingerprints compare adjusted closes in cents and ignore 1-cent Yahoo jitter.",

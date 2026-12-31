@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-CACHE_DIR = ROOT / "data" / "cache" / "v2"
+CACHE_DIR = ROOT / "data" / "cache" / "v3"
 REPORT_DIR = ROOT / "reports"
 STATE_DIR = ROOT / "state"
 CACHE_MAX_AGE_HOURS = 0.25

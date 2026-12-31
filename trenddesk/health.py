@@ -1,9 +1,10 @@
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from trenddesk.config import ALL_SYMBOLS, LIVE_TRADING_ENABLED, MAX_BAR_AGE_DAYS, MIN_BARS
 from trenddesk.data import DataError, load_universe
+from trenddesk.indicators import is_seven_day_market
 from trenddesk.models import Bar, CheckIssue
 
 
@@ -66,6 +67,27 @@ def check_market_data(market: dict[str, list[Bar]], today: date | None = None) -
         none_like = [bar for bar in bars[-10:] if bar.close != bar.close]
         if none_like:
             issues.append(CheckIssue("error", "NAN_CLOSE", f"{symbol} has NaN closes in the last 10 bars"))
+        if symbol == "BTC-USD" or is_seven_day_market(bars):
+            expected_last = today - timedelta(days=1)
+            if last.date < expected_last:
+                issues.append(
+                    CheckIssue(
+                        "warning",
+                        "MISSING_CRYPTO_SESSION",
+                        f"{symbol} last completed bar {last.date.isoformat()} is behind {expected_last.isoformat()}",
+                    )
+                )
+            recent = bars[-15:] if len(bars) >= 15 else bars
+            for prev, nxt in zip(recent, recent[1:]):
+                gap = (nxt.date - prev.date).days
+                if gap > 1:
+                    issues.append(
+                        CheckIssue(
+                            "warning",
+                            "CRYPTO_GAP",
+                            f"{symbol} missing {gap - 1} completed session(s) between {prev.date.isoformat()} and {nxt.date.isoformat()}",
+                        )
+                    )
 
     if not any(issue.severity == "error" for issue in issues):
         issues.append(CheckIssue("info", "DATA_OK", f"Loaded {len(market)} symbols with usable daily bars"))
