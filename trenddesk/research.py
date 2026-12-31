@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from trenddesk.indicators import sma
 from trenddesk.models import Bar, round_price
-from trenddesk.strategies import _month_end_year_ago
+from trenddesk.strategies import _month_end_year_ago, is_completed_month_end
 
 RESEARCH_NOTES = [
     {
@@ -33,11 +33,11 @@ RESEARCH_NOTES = [
     },
     {
         "rule": "dual_momentum_gem",
-        "summary": "Absolute momentum gate (SPY vs SHY) plus relative choice between SPY and EFA. Published GEM uses month-end to month-end 12-month returns. Public trackers still hold international stocks for December 2026 after the 30 Nov close. The 31 Dec 2026 close is the next official signal. The 12-month gate is slow in fast crashes. Month-end decisions are taken on the completed month-end close so the next-open fill is not delayed a session.",
+        "summary": "Absolute momentum gate (SPY vs SHY) plus relative choice between SPY and EFA. Published GEM uses month-end to month-end 12-month returns. Classic GEM Calculator switched from VEU to SPY for January 2027 after the 31 Dec 2026 close (SPY +7.3% vs VEU +3.7%). The desk uses EFA rather than VEU and decided SPY on that same close. The 12-month gate is slow in fast crashes. Month-end decisions are taken on the completed month-end close so the next-open fill is not delayed a session.",
     },
     {
         "rule": "research_context_2026",
-        "summary": "2026 ETF studies of unlevered trend rules often find weaker returns than buy-and-hold after 2013, with the remaining value concentrated in drawdown control. This desk is long-only and equity-heavy, so its 10-year reconstruction can look stronger than diversified futures trend following. As of 25 Dec 2026 the SG Trend Index was about +11.97% YTD and the TTU Trend Barometer was 43% Neutral. Long-only 12-month TSMOM replicas still show better Sharpe than long-short ETF versions.",
+        "summary": "2026 ETF studies of unlevered trend rules often find weaker returns than buy-and-hold after 2013, with the remaining value concentrated in drawdown control. This desk is long-only and equity-heavy, so its 10-year reconstruction can look stronger than diversified futures trend following. As of 25 Dec 2026 the SG Trend Index was about +11.97% YTD and the TTU Trend Barometer weekly reading was 43% Neutral; the live Barometer page was 48% Neutral as of 29 Dec 2026. Long-only 12-month TSMOM replicas still show better Sharpe than long-short ETF versions.",
     },
 ]
 
@@ -81,9 +81,17 @@ def live_research_notes(market: dict[str, list[Bar]]) -> list[dict[str, str]]:
             efa_ret = efa_map[day] / efa_prior - 1.0
             shy_ret = shy_map[day] / shy_prior - 1.0
             leader = "SPY" if spy_ret >= efa_ret else "EFA"
-            notes[5]["summary"] += (
-                f" Preview 12-month returns as of {day.isoformat()}: "
-                f"SPY {spy_ret:.2%}, EFA {efa_ret:.2%}, SHY {shy_ret:.2%}. "
-                f"If that ranking holds at month-end, GEM would hold {leader}."
-            )
+            month_end = is_completed_month_end(spy, len(spy) - 1)
+            if month_end:
+                notes[5]["summary"] += (
+                    f" Official 12-month returns as of {day.isoformat()}: "
+                    f"SPY {spy_ret:.2%}, EFA {efa_ret:.2%}, SHY {shy_ret:.2%}. "
+                    f"GEM holds {leader}."
+                )
+            else:
+                notes[5]["summary"] += (
+                    f" Preview 12-month returns as of {day.isoformat()}: "
+                    f"SPY {spy_ret:.2%}, EFA {efa_ret:.2%}, SHY {shy_ret:.2%}. "
+                    f"If that ranking holds at month-end, GEM would hold {leader}."
+                )
     return notes
