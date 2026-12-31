@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta, timezone
 
 from trenddesk.config import ALL_SYMBOLS, LIVE_TRADING_ENABLED, MAX_BAR_AGE_DAYS, MIN_BARS
-from trenddesk.data import DataError, load_universe
+from trenddesk.data import DataError, last_completed_equity_session, load_universe
 from trenddesk.indicators import is_seven_day_market
 from trenddesk.models import Bar, CheckIssue
 
@@ -14,8 +14,17 @@ def check_live_trading_disabled() -> CheckIssue:
     return CheckIssue("info", "PAPER_ONLY", "Live trading is disabled; all fills are simulated")
 
 
-def check_market_data(market: dict[str, list[Bar]], today: date | None = None) -> list[CheckIssue]:
-    today = today or datetime.now(timezone.utc).date()
+def check_market_data(
+    market: dict[str, list[Bar]],
+    today: date | None = None,
+    now: datetime | None = None,
+) -> list[CheckIssue]:
+    if now is None:
+        if today is not None:
+            now = datetime(today.year, today.month, today.day, 21, 0, tzinfo=timezone.utc)
+        else:
+            now = datetime.now(timezone.utc)
+    today = today or now.astimezone(timezone.utc).date()
     issues: list[CheckIssue] = []
     missing = [symbol for symbol in ALL_SYMBOLS if symbol not in market]
     for symbol in missing:
@@ -55,6 +64,16 @@ def check_market_data(market: dict[str, list[Bar]], today: date | None = None) -
                     f"{symbol} last bar {last.date.isoformat()} is {age} days old (weekend/holiday possible)",
                 )
             )
+        if symbol != "BTC-USD" and not is_seven_day_market(bars):
+            expected_equity = last_completed_equity_session(now)
+            if last.date < expected_equity and age <= MAX_BAR_AGE_DAYS:
+                issues.append(
+                    CheckIssue(
+                        "warning",
+                        "MISSING_ETF_SESSION",
+                        f"{symbol} last completed bar {last.date.isoformat()} is behind {expected_equity.isoformat()}",
+                    )
+                )
         if last.close <= 0 or last.adj_close <= 0 or last.open <= 0:
             issues.append(CheckIssue("error", "BAD_PRICE", f"{symbol} last bar has a non-positive price"))
         if last.high < last.low:
@@ -101,5 +120,5 @@ def load_and_check(today: date | None = None) -> tuple[dict[str, list[Bar]], lis
     except DataError as exc:
         issues.append(CheckIssue("error", "DATA_FETCH", str(exc)))
         return {}, issues
-    issues.extend(check_market_data(market, today=today))
+    issues.extend(check_market_data(market, today=today, now=datetime.now(timezone.utc)))
     return market, issues

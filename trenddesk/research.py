@@ -33,11 +33,11 @@ RESEARCH_NOTES = [
     },
     {
         "rule": "dual_momentum_gem",
-        "summary": "Absolute momentum gate (SPY vs SHY) plus relative choice between SPY and EFA. Published GEM uses month-end to month-end 12-month returns. Public trackers still hold international stocks for December 2026. The 12-month gate is slow in fast crashes. Month-end decisions are taken on the completed month-end close so the next-open fill is not delayed a session.",
+        "summary": "Absolute momentum gate (SPY vs SHY) plus relative choice between SPY and EFA. Published GEM uses month-end to month-end 12-month returns. Public trackers still hold international stocks for December 2026 after the 30 Nov close. The 31 Dec 2026 close is the next official signal. The 12-month gate is slow in fast crashes. Month-end decisions are taken on the completed month-end close so the next-open fill is not delayed a session.",
     },
     {
         "rule": "research_context_2026",
-        "summary": "2026 ETF studies of unlevered trend rules often find weaker returns than buy-and-hold after 2013, with the remaining value concentrated in drawdown control. This desk is long-only and equity-heavy, so its 10-year reconstruction can look stronger than diversified futures trend following.",
+        "summary": "2026 ETF studies of unlevered trend rules often find weaker returns than buy-and-hold after 2013, with the remaining value concentrated in drawdown control. This desk is long-only and equity-heavy, so its 10-year reconstruction can look stronger than diversified futures trend following. As of 25 Dec 2026 the SG Trend Index was about +11.97% YTD and the TTU Trend Barometer was 43% Neutral. Long-only 12-month TSMOM replicas still show better Sharpe than long-short ETF versions.",
     },
 ]
 

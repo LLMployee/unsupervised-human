@@ -122,6 +122,7 @@ def render_markdown(
         "- Incomplete current-session bars are dropped before any signal is computed.",
         "- BTC-USD daily bars are dated in UTC. Twelve-month and 52-week BTC windows use calendar days.",
         "- If Yahoo prints a completed BTC-USD session with null prices, the desk rebuilds that bar from neighboring daily anchors and hourly high/low.",
+        "- If Yahoo prints a completed ETF session with a null close, the desk keeps the printed open/high/low and fills the close from that session's last hourly print.",
         "- Prices used for signals and fills are rounded to cents so Yahoo adjusted-price jitter cannot rewrite history.",
         "- If Yahoo moves an adjusted close by 1 cent versus the previous report, the desk keeps the previous cent.",
         "- History fingerprints compare adjusted closes in cents and ignore 1-cent Yahoo jitter.",

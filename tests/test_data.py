@@ -2,7 +2,13 @@ import unittest
 from datetime import date, datetime, timezone
 from zoneinfo import ZoneInfo
 
-from trenddesk.data import drop_incomplete_bars, parse_bars, repair_missing_crypto_bars
+from trenddesk.data import (
+    drop_incomplete_bars,
+    last_completed_equity_session,
+    parse_bars,
+    repair_missing_crypto_bars,
+    repair_missing_etf_bars,
+)
 from trenddesk.models import Bar
 
 
@@ -140,6 +146,73 @@ class DataTests(unittest.TestCase):
             hourly_loader=lambda symbol, day: [],
         )
         self.assertEqual([bar.date.isoformat() for bar in repaired], ["2026-12-30"])
+
+    def test_repair_null_completed_etf_close_uses_hourly_print(self) -> None:
+        stamps = [
+            int(datetime(2026, 12, 29, 14, 30, tzinfo=timezone.utc).timestamp()),
+            int(datetime(2026, 12, 30, 14, 30, tzinfo=timezone.utc).timestamp()),
+        ]
+        result = _chart(stamps, [736.27, 0.0], "America/New_York", "ETF")
+        result["indicators"]["quote"][0]["open"] = [737.67, 736.42]
+        result["indicators"]["quote"][0]["high"] = [738.67, 736.98]
+        result["indicators"]["quote"][0]["low"] = [734.55, 726.93]
+        result["indicators"]["quote"][0]["close"] = [736.27, None]
+        result["indicators"]["quote"][0]["volume"] = [1, 1]
+        result["indicators"]["adjclose"][0]["adjclose"] = [736.27, None]
+        result["meta"]["regularMarketPrice"] = 729.61
+        result["meta"]["regularMarketTime"] = int(datetime(2026, 12, 30, 21, 0, tzinfo=timezone.utc).timestamp())
+        parsed = parse_bars(result)
+        self.assertEqual([bar.date.isoformat() for bar in parsed], ["2026-12-29"])
+
+        def hourly_loader(symbol: str, day: date) -> list[Bar]:
+            self.assertEqual(symbol, "SPY")
+            self.assertEqual(day.isoformat(), "2026-12-30")
+            return [
+                Bar(day, 736.42, 736.98, 726.93, 729.61, 10.0, 729.61),
+            ]
+
+        repaired = repair_missing_etf_bars(
+            parsed,
+            result,
+            symbol="SPY",
+            now=datetime(2026, 12, 31, 1, 40, tzinfo=timezone.utc),
+            hourly_loader=hourly_loader,
+        )
+        self.assertEqual([bar.date.isoformat() for bar in repaired], ["2026-12-29", "2026-12-30"])
+        day = repaired[1]
+        self.assertEqual(day.open, 736.42)
+        self.assertEqual(day.high, 736.98)
+        self.assertEqual(day.low, 726.93)
+        self.assertEqual(day.close, 729.61)
+        self.assertEqual(day.adj_close, 729.61)
+
+    def test_repair_skips_incomplete_current_etf_session(self) -> None:
+        stamps = [
+            int(datetime(2026, 12, 29, 14, 30, tzinfo=timezone.utc).timestamp()),
+            int(datetime(2026, 12, 30, 14, 30, tzinfo=timezone.utc).timestamp()),
+        ]
+        result = _chart(stamps, [736.27, 0.0], "America/New_York", "ETF")
+        result["indicators"]["quote"][0]["close"][1] = None
+        result["indicators"]["adjclose"][0]["adjclose"][1] = None
+        parsed = parse_bars(result)
+        repaired = repair_missing_etf_bars(
+            parsed,
+            result,
+            symbol="SPY",
+            now=datetime(2026, 12, 30, 15, 0, tzinfo=NY),
+            hourly_loader=lambda symbol, day: [],
+        )
+        self.assertEqual([bar.date.isoformat() for bar in repaired], ["2026-12-29"])
+
+    def test_last_completed_equity_session_after_cash_close(self) -> None:
+        self.assertEqual(
+            last_completed_equity_session(datetime(2026, 12, 31, 1, 40, tzinfo=timezone.utc)).isoformat(),
+            "2026-12-30",
+        )
+        self.assertEqual(
+            last_completed_equity_session(datetime(2026, 12, 30, 15, 0, tzinfo=NY)).isoformat(),
+            "2026-12-29",
+        )
 
     def test_keep_etf_bar_after_close(self) -> None:
         stamps = [int(datetime(2026, 12, 30, 14, 30, tzinfo=timezone.utc).timestamp())]

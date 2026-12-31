@@ -1,6 +1,6 @@
 # Trend desk system check
 
-- Generated: 2026-12-31T00:42:03+00:00
+- Generated: 2026-12-31T01:44:06+00:00
 - Market data as of: US ETFs 2026-12-30; BTC-USD 2026-12-30
 - Mode: paper trading only
 - Overall: **PASS** (0 errors, 0 warnings)
@@ -25,8 +25,8 @@
 - `donchian_55_20`: Classic Turtle-style breakout. Recent unlevered ETF tests often trail buy-and-hold; the 20-day exit cuts winners faster than slow SMA filters. Knife-edge exits sit on the channel, so the desk rounds prices to cents and keeps the previous report's adjusted cent when Yahoo only moves by 1 cent.
 - `high_52w_ma200`: Enter on a 52-week high only when price is above SMA200; exit on loss of SMA200. On BTC-USD the 52-week window is 365 calendar days, not 252 daily bars.
 - `tsmom_12m`: Time-series momentum: stay long while the 12-month return is positive, reviewed at month-end. ETF sleeves use 252 sessions; BTC-USD uses 365 calendar days. A finished month-end close is acted on even if the next session has not printed yet.
-- `dual_momentum_gem`: Absolute momentum gate (SPY vs SHY) plus relative choice between SPY and EFA. Published GEM uses month-end to month-end 12-month returns. Public trackers still hold international stocks for December 2026. The 12-month gate is slow in fast crashes. Month-end decisions are taken on the completed month-end close so the next-open fill is not delayed a session. Preview 12-month returns as of 2026-12-30: SPY 8.18%, EFA 5.92%, SHY 1.58%. If that ranking holds at month-end, GEM would hold SPY.
-- `research_context_2026`: 2026 ETF studies of unlevered trend rules often find weaker returns than buy-and-hold after 2013, with the remaining value concentrated in drawdown control. This desk is long-only and equity-heavy, so its 10-year reconstruction can look stronger than diversified futures trend following.
+- `dual_momentum_gem`: Absolute momentum gate (SPY vs SHY) plus relative choice between SPY and EFA. Published GEM uses month-end to month-end 12-month returns. Public trackers still hold international stocks for December 2026 after the 30 Nov close. The 31 Dec 2026 close is the next official signal. The 12-month gate is slow in fast crashes. Month-end decisions are taken on the completed month-end close so the next-open fill is not delayed a session. Preview 12-month returns as of 2026-12-30: SPY 8.18%, EFA 5.92%, SHY 1.58%. If that ranking holds at month-end, GEM would hold SPY.
+- `research_context_2026`: 2026 ETF studies of unlevered trend rules often find weaker returns than buy-and-hold after 2013, with the remaining value concentrated in drawdown control. This desk is long-only and equity-heavy, so its 10-year reconstruction can look stronger than diversified futures trend following. As of 25 Dec 2026 the SG Trend Index was about +11.97% YTD and the TTU Trend Barometer was 43% Neutral. Long-only 12-month TSMOM replicas still show better Sharpe than long-short ETF versions.
 
 ## Strategy research snapshot
 
@@ -153,6 +153,7 @@ Buy-and-hold SPY is the passive baseline. Past paper results are not a forecast.
 - Incomplete current-session bars are dropped before any signal is computed.
 - BTC-USD daily bars are dated in UTC. Twelve-month and 52-week BTC windows use calendar days.
 - If Yahoo prints a completed BTC-USD session with null prices, the desk rebuilds that bar from neighboring daily anchors and hourly high/low.
+- If Yahoo prints a completed ETF session with a null close, the desk keeps the printed open/high/low and fills the close from that session's last hourly print.
 - Prices used for signals and fills are rounded to cents so Yahoo adjusted-price jitter cannot rewrite history.
 - If Yahoo moves an adjusted close by 1 cent versus the previous report, the desk keeps the previous cent.
 - History fingerprints compare adjusted closes in cents and ignore 1-cent Yahoo jitter.

@@ -14,6 +14,31 @@ from trenddesk.models import Bar, stabilize_bar
 
 NY = ZoneInfo("America/New_York")
 USER_AGENT = "Mozilla/5.0 (compatible; trenddesk/0.1; paper-research)"
+# Cash-session holidays for the paper ETF universe. Early closes still print a daily bar.
+NYSE_HOLIDAYS = frozenset(
+    {
+        date(2026, 1, 1),
+        date(2026, 1, 19),
+        date(2026, 2, 16),
+        date(2026, 4, 3),
+        date(2026, 5, 25),
+        date(2026, 6, 19),
+        date(2026, 7, 3),
+        date(2026, 9, 7),
+        date(2026, 11, 26),
+        date(2026, 12, 25),
+        date(2027, 1, 1),
+        date(2027, 1, 18),
+        date(2027, 2, 15),
+        date(2027, 3, 26),
+        date(2027, 5, 31),
+        date(2027, 6, 18),
+        date(2027, 7, 5),
+        date(2027, 9, 6),
+        date(2027, 11, 25),
+        date(2027, 12, 24),
+    }
+)
 
 
 class DataError(RuntimeError):
@@ -196,6 +221,23 @@ def parse_hourly_bars(result: dict) -> list[tuple[datetime, Bar]]:
     return rows
 
 
+def last_completed_equity_session(now: datetime | None = None) -> date:
+    """Last NYSE cash session that should already have a completed daily bar."""
+    now = now or datetime.now(timezone.utc)
+    local = now.astimezone(NY)
+    day = local.date()
+    if day.weekday() >= 5 or day in NYSE_HOLIDAYS or (local.hour, local.minute) < (16, 0):
+        day -= timedelta(days=1)
+    while day.weekday() >= 5 or day in NYSE_HOLIDAYS:
+        day -= timedelta(days=1)
+    return day
+
+
+def last_completed_crypto_session(now: datetime | None = None) -> date:
+    now = now or datetime.now(timezone.utc)
+    return now.astimezone(timezone.utc).date() - timedelta(days=1)
+
+
 def fetch_hourly_bars(symbol: str, day: date) -> list[Bar]:
     start = datetime(day.year, day.month, day.day, tzinfo=timezone.utc)
     end = start + timedelta(days=1)
@@ -205,7 +247,7 @@ def fetch_hourly_bars(symbol: str, day: date) -> list[Bar]:
         period1=int(start.timestamp()),
         period2=int(end.timestamp()),
     )
-    return [bar for stamp, bar in parse_hourly_bars(result) if stamp.astimezone(timezone.utc).date() == day]
+    return [bar for stamp, bar in parse_hourly_bars(result) if stamp.date() == day]
 
 
 def _hourly_range(hourly: list[Bar]) -> tuple[float, float, float] | None:
@@ -284,6 +326,123 @@ def repair_missing_crypto_bars(
     return [repaired[day] for day in sorted(repaired)]
 
 
+def _session_is_complete(session: date, result: dict, now: datetime) -> bool:
+    tz = exchange_tz(result)
+    if _is_crypto_chart(result):
+        return session < now.astimezone(timezone.utc).date()
+    local_now = now.astimezone(tz)
+    if session < local_now.date():
+        return True
+    return session == local_now.date() and (local_now.hour, local_now.minute) >= (16, 0)
+
+
+def _meta_close_for_session(result: dict, session: date, now: datetime) -> float | None:
+    """Use Yahoo's regular-market print only when it belongs to this completed session."""
+    if not _session_is_complete(session, result, now):
+        return None
+    meta = result.get("meta") or {}
+    price = meta.get("regularMarketPrice")
+    stamp = meta.get("regularMarketTime")
+    if price is None or stamp is None:
+        return None
+    tz = exchange_tz(result)
+    printed = datetime.fromtimestamp(int(stamp), tz=timezone.utc).astimezone(tz)
+    if printed.date() != session:
+        return None
+    return float(price)
+
+
+def repair_missing_etf_bars(
+    bars: list[Bar],
+    result: dict,
+    symbol: str = "SPY",
+    now: datetime | None = None,
+    hourly_loader: HourlyLoader | None = None,
+) -> list[Bar]:
+    """Rebuild a completed ETF daily bar when Yahoo prints a null close.
+
+    Recent Yahoo ETF holes often keep the session open/high/low and drop only the
+    close. The cash close is the last hourly print, or the regular-market price
+    when that print still belongs to the completed session. Next-session opens
+    are not used: ETF opens are not the previous close.
+    """
+    if not bars or _is_crypto_chart(result):
+        return bars
+    now = now or datetime.now(timezone.utc)
+    by_date = {bar.date: bar for bar in bars}
+    raw_rows = _raw_session_values(result)
+    raw_by_date = {session: values for session, values in raw_rows}
+    missing = [
+        session
+        for session, values in raw_rows
+        if session not in by_date and any(v is None for v in values) and _session_is_complete(session, result, now)
+    ]
+    if not missing:
+        return bars
+
+    loader = hourly_loader or fetch_hourly_bars
+    repaired = dict(by_date)
+    for session in missing:
+        raw = raw_by_date.get(session) or [None, None, None, None, None]
+        prev_days = [day for day in repaired if day < session]
+        prev_bar = repaired[max(prev_days)] if prev_days else None
+        hourly: list[Bar] = []
+        try:
+            hourly = loader(symbol, session)
+        except DataError:
+            hourly = []
+        hourly_stats = _hourly_range(hourly)
+        open_px = raw[0] if raw[0] is not None else (prev_bar.close if prev_bar is not None else None)
+        if open_px is None and hourly:
+            open_px = hourly[0].open
+        close_px = raw[3]
+        if close_px is None and hourly:
+            close_px = hourly[-1].close
+        if close_px is None:
+            close_px = _meta_close_for_session(result, session, now)
+        if open_px is None or close_px is None:
+            continue
+        high_px = raw[1] if raw[1] is not None else max(float(open_px), float(close_px))
+        low_px = raw[2] if raw[2] is not None else min(float(open_px), float(close_px))
+        volume = 0.0
+        if hourly_stats is not None:
+            high_px = max(float(high_px), hourly_stats[0])
+            low_px = min(float(low_px), hourly_stats[1])
+            volume = hourly_stats[2]
+        adj_px = raw[4]
+        if adj_px is None:
+            if prev_bar is not None and prev_bar.close:
+                adj_px = float(close_px) * (prev_bar.adj_close / prev_bar.close)
+            else:
+                adj_px = float(close_px)
+        repaired[session] = stabilize_bar(
+            Bar(
+                date=session,
+                open=float(open_px),
+                high=float(high_px),
+                low=float(low_px),
+                close=float(close_px),
+                volume=float(volume),
+                adj_close=float(adj_px),
+            )
+        )
+    return [repaired[day] for day in sorted(repaired)]
+
+
+def repair_missing_daily_bars(
+    bars: list[Bar],
+    result: dict,
+    symbol: str,
+    now: datetime | None = None,
+    hourly_loader: HourlyLoader | None = None,
+) -> list[Bar]:
+    if _is_crypto_chart(result):
+        return repair_missing_crypto_bars(
+            bars, result, symbol=symbol, now=now, hourly_loader=hourly_loader
+        )
+    return repair_missing_etf_bars(bars, result, symbol=symbol, now=now, hourly_loader=hourly_loader)
+
+
 def drop_incomplete_bars(bars: list[Bar], result: dict, now: datetime | None = None) -> list[Bar]:
     """Keep only completed daily bars.
 
@@ -308,13 +467,23 @@ def drop_incomplete_bars(bars: list[Bar], result: dict, now: datetime | None = N
     return bars
 
 
+def _cached_bars_are_current(symbol: str, bars: list[Bar], now: datetime | None = None) -> bool:
+    if not bars:
+        return False
+    now = now or datetime.now(timezone.utc)
+    if symbol == "BTC-USD" or symbol.endswith("-USD"):
+        return bars[-1].date >= last_completed_crypto_session(now)
+    return bars[-1].date >= last_completed_equity_session(now)
+
+
 def load_symbol(symbol: str, max_age_hours: float = CACHE_MAX_AGE_HOURS, use_cache: bool = True) -> list[Bar]:
     path = _cache_path(symbol)
+    now = datetime.now(timezone.utc)
     if use_cache and path.exists():
         age_hours = (time.time() - path.stat().st_mtime) / 3600.0
         if age_hours <= max_age_hours:
             raw = json.loads(path.read_text())
-            return [
+            cached = [
                 stabilize_bar(
                     Bar(
                         date=date.fromisoformat(row["date"]),
@@ -328,9 +497,11 @@ def load_symbol(symbol: str, max_age_hours: float = CACHE_MAX_AGE_HOURS, use_cac
                 )
                 for row in raw
             ]
+            if _cached_bars_are_current(symbol, cached, now=now):
+                return cached
     result = fetch_yahoo_chart(symbol)
-    bars = repair_missing_crypto_bars(parse_bars(result), result, symbol=symbol)
-    bars = drop_incomplete_bars(bars, result)
+    bars = repair_missing_daily_bars(parse_bars(result), result, symbol=symbol, now=now)
+    bars = drop_incomplete_bars(bars, result, now=now)
     if not bars:
         raise DataError(f"No usable bars for {symbol}")
     path.write_text(

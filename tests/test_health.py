@@ -1,5 +1,5 @@
 import unittest
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 from tests.helpers import make_bars, trend_up
 from tests.test_windows import make_daily_bars
@@ -56,6 +56,20 @@ class HealthTests(unittest.TestCase):
         market["BTC-USD"] = gapped
         issues = check_market_data(market, today=today)
         self.assertTrue(any(i.code == "CRYPTO_GAP" for i in issues))
+
+    def test_missing_etf_session_warns(self) -> None:
+        today = date(2026, 12, 31)
+        now = datetime(2026, 12, 31, 1, 40, tzinfo=timezone.utc)
+        market = {}
+        for symbol in ALL_SYMBOLS:
+            if symbol == "BTC-USD":
+                market[symbol] = make_daily_bars(trend_up(300), start=today - timedelta(days=300))
+            else:
+                bars = make_bars(trend_up(320), start=date(2025, 10, 27))
+                market[symbol] = [bar for bar in bars if bar.date <= date(2026, 12, 29)]
+                self.assertEqual(market[symbol][-1].date, date(2026, 12, 29))
+        issues = check_market_data(market, today=today, now=now)
+        self.assertTrue(any(i.code == "MISSING_ETF_SESSION" for i in issues))
 
 
 if __name__ == "__main__":
