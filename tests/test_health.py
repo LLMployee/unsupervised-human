@@ -71,6 +71,29 @@ class HealthTests(unittest.TestCase):
         issues = check_market_data(market, today=today, now=now)
         self.assertTrue(any(i.code == "MISSING_ETF_SESSION" for i in issues))
 
+    def test_open_outside_range_warns(self) -> None:
+        today = date(2026, 12, 31)
+        now = datetime(2026, 12, 31, 21, 40, tzinfo=timezone.utc)
+        market = {}
+        for symbol in ALL_SYMBOLS:
+            if symbol == "BTC-USD":
+                market[symbol] = make_daily_bars(trend_up(300), start=today - timedelta(days=300))
+            else:
+                bars = make_bars(trend_up(320), start=date(2025, 10, 27))
+                market[symbol] = [bar for bar in bars if bar.date <= date(2026, 12, 31)]
+        last = market["SPY"][-1]
+        market["SPY"][-1] = Bar(
+            date=last.date,
+            open=last.high + 5.0,
+            high=last.high,
+            low=last.low,
+            close=last.close,
+            volume=last.volume,
+            adj_close=last.adj_close,
+        )
+        issues = check_market_data(market, today=today, now=now)
+        self.assertTrue(any(i.code == "BAD_OPEN" for i in issues))
+
 
 if __name__ == "__main__":
     unittest.main()

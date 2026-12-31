@@ -443,6 +443,75 @@ def repair_missing_daily_bars(
     return repair_missing_etf_bars(bars, result, symbol=symbol, now=now, hourly_loader=hourly_loader)
 
 
+def _open_outside_range(bar: Bar) -> bool:
+    return bar.open > bar.high + 1e-9 or bar.open < bar.low - 1e-9
+
+
+def _replace_open(bar: Bar, new_open: float) -> Bar:
+    open_px = float(new_open)
+    return stabilize_bar(
+        Bar(
+            date=bar.date,
+            open=open_px,
+            high=max(bar.high, open_px),
+            low=min(bar.low, open_px),
+            close=bar.close,
+            volume=bar.volume,
+            adj_close=bar.adj_close,
+        )
+    )
+
+
+def repair_stale_completed_opens(
+    bars: list[Bar],
+    result: dict,
+    symbol: str,
+    now: datetime | None = None,
+    hourly_loader: HourlyLoader | None = None,
+) -> list[Bar]:
+    """Replace a stale completed-session open with the venue's actual open.
+
+    Yahoo can copy the previous ETF session open onto the current daily bar.
+    During the cash session that print is dropped as incomplete. After the
+    close it would become the next-open fill price, so completed ETF opens
+    are checked against the first hourly print. BTC-USD daily opens match
+    the previous completed close.
+    """
+    if not bars:
+        return bars
+    now = now or datetime.now(timezone.utc)
+    loader = hourly_loader or fetch_hourly_bars
+    repaired = {bar.date: bar for bar in bars}
+
+    if _is_crypto_chart(result):
+        completed = [bar for bar in bars if _session_is_complete(bar.date, result, now)]
+        if len(completed) >= 2:
+            prev, last = completed[-2], completed[-1]
+            if abs(last.open - prev.close) > 0.01:
+                repaired[last.date] = _replace_open(last, prev.close)
+        return [repaired[day] for day in sorted(repaired)]
+
+    completed = [bar for bar in bars if _session_is_complete(bar.date, result, now)]
+    last_completed = completed[-1].date if completed else None
+    for bar in bars:
+        if not _session_is_complete(bar.date, result, now):
+            continue
+        if not (_open_outside_range(bar) or bar.date == last_completed):
+            continue
+        hourly: list[Bar] = []
+        try:
+            hourly = loader(symbol, bar.date)
+        except DataError:
+            hourly = []
+        if not hourly:
+            continue
+        hourly_open = float(hourly[0].open)
+        if abs(bar.open - hourly_open) <= 0.01 and not _open_outside_range(bar):
+            continue
+        repaired[bar.date] = _replace_open(bar, hourly_open)
+    return [repaired[day] for day in sorted(repaired)]
+
+
 def drop_incomplete_bars(bars: list[Bar], result: dict, now: datetime | None = None) -> list[Bar]:
     """Keep only completed daily bars.
 
@@ -502,6 +571,7 @@ def load_symbol(symbol: str, max_age_hours: float = CACHE_MAX_AGE_HOURS, use_cac
     result = fetch_yahoo_chart(symbol)
     bars = repair_missing_daily_bars(parse_bars(result), result, symbol=symbol, now=now)
     bars = drop_incomplete_bars(bars, result, now=now)
+    bars = repair_stale_completed_opens(bars, result, symbol=symbol, now=now)
     if not bars:
         raise DataError(f"No usable bars for {symbol}")
     path.write_text(

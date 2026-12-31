@@ -78,6 +78,14 @@ def check_market_data(
             issues.append(CheckIssue("error", "BAD_PRICE", f"{symbol} last bar has a non-positive price"))
         if last.high < last.low:
             issues.append(CheckIssue("error", "BAD_RANGE", f"{symbol} last bar high < low"))
+        if last.open > last.high + 1e-9 or last.open < last.low - 1e-9:
+            issues.append(
+                CheckIssue(
+                    "warning",
+                    "BAD_OPEN",
+                    f"{symbol} last bar open {last.open:.4f} is outside high/low {last.low:.4f}-{last.high:.4f}",
+                )
+            )
         dates = [bar.date for bar in bars]
         if dates != sorted(dates):
             issues.append(CheckIssue("error", "UNSORTED_BARS", f"{symbol} bars are not sorted by date"))

@@ -8,6 +8,7 @@ from trenddesk.data import (
     parse_bars,
     repair_missing_crypto_bars,
     repair_missing_etf_bars,
+    repair_stale_completed_opens,
 )
 from trenddesk.models import Bar
 
@@ -224,6 +225,82 @@ class DataTests(unittest.TestCase):
             now=datetime(2026, 12, 30, 16, 5, tzinfo=NY),
         )
         self.assertEqual(len(kept), 1)
+
+    def test_repair_stale_completed_etf_open_uses_hourly_print(self) -> None:
+        stamps = [
+            int(datetime(2026, 12, 30, 14, 30, tzinfo=timezone.utc).timestamp()),
+            int(datetime(2026, 12, 31, 14, 30, tzinfo=timezone.utc).timestamp()),
+        ]
+        result = _chart(stamps, [729.61, 726.16], "America/New_York", "ETF")
+        result["indicators"]["quote"][0]["open"] = [736.42, 736.42]
+        result["indicators"]["quote"][0]["high"] = [736.98, 729.18]
+        result["indicators"]["quote"][0]["low"] = [726.93, 725.89]
+        result["indicators"]["quote"][0]["close"] = [729.61, 726.16]
+        result["indicators"]["adjclose"][0]["adjclose"] = [729.61, 726.16]
+        bars = parse_bars(result)
+        self.assertEqual(bars[-1].open, 736.42)
+
+        def hourly_loader(symbol: str, day: date) -> list[Bar]:
+            self.assertEqual(symbol, "SPY")
+            self.assertEqual(day.isoformat(), "2026-12-31")
+            return [Bar(day, 728.33, 729.18, 725.89, 726.16, 10.0, 726.16)]
+
+        repaired = repair_stale_completed_opens(
+            bars,
+            result,
+            symbol="SPY",
+            now=datetime(2026, 12, 31, 16, 5, tzinfo=NY),
+            hourly_loader=hourly_loader,
+        )
+        self.assertEqual(repaired[-1].open, 728.33)
+        self.assertEqual(repaired[-1].high, 729.18)
+        self.assertEqual(repaired[-1].low, 725.89)
+        self.assertEqual(repaired[0].open, 736.42)
+
+    def test_repair_skips_incomplete_current_etf_open(self) -> None:
+        stamps = [
+            int(datetime(2026, 12, 30, 14, 30, tzinfo=timezone.utc).timestamp()),
+            int(datetime(2026, 12, 31, 14, 30, tzinfo=timezone.utc).timestamp()),
+        ]
+        result = _chart(stamps, [729.61, 726.16], "America/New_York", "ETF")
+        result["indicators"]["quote"][0]["open"] = [736.42, 736.42]
+        result["indicators"]["quote"][0]["high"] = [736.98, 729.18]
+        result["indicators"]["quote"][0]["low"] = [726.93, 725.89]
+        bars = parse_bars(result)
+        kept = drop_incomplete_bars(
+            bars,
+            result,
+            now=datetime(2026, 12, 31, 11, 0, tzinfo=NY),
+        )
+        repaired = repair_stale_completed_opens(
+            kept,
+            result,
+            symbol="SPY",
+            now=datetime(2026, 12, 31, 11, 0, tzinfo=NY),
+            hourly_loader=lambda symbol, day: [Bar(day, 736.42, 736.98, 726.93, 729.61, 10.0, 729.61)],
+        )
+        self.assertEqual([bar.date.isoformat() for bar in repaired], ["2026-12-30"])
+        self.assertEqual(repaired[-1].open, 736.42)
+
+    def test_repair_stale_completed_btc_open_uses_previous_close(self) -> None:
+        stamps = [
+            int(datetime(2026, 12, 30, tzinfo=timezone.utc).timestamp()),
+            int(datetime(2026, 12, 31, tzinfo=timezone.utc).timestamp()),
+        ]
+        result = _chart(stamps, [49938.20, 51000.00], "UTC", "CRYPTOCURRENCY")
+        result["indicators"]["quote"][0]["open"] = [48033.08, 49941.16]
+        result["indicators"]["quote"][0]["high"] = [50090.23, 51566.57]
+        result["indicators"]["quote"][0]["low"] = [47660.60, 49927.26]
+        bars = parse_bars(result)
+        repaired = repair_stale_completed_opens(
+            bars,
+            result,
+            symbol="BTC-USD",
+            now=datetime(2027, 1, 1, 0, 40, tzinfo=timezone.utc),
+            hourly_loader=lambda symbol, day: [],
+        )
+        self.assertEqual(repaired[-1].open, 49938.20)
+        self.assertEqual(repaired[0].open, 48033.08)
 
 
 if __name__ == "__main__":
